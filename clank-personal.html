@@ -1,0 +1,2068 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050507">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Clank">
+<title>Clank Personal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#050507; --panel:#0c0c10; --panel-2:#15151b; --raised:#1d1d25; --line:#22222b;
+  --text:#f4f4f6; --muted:#8f8f99; --faint:#5a5a64;
+  --accent:#b46cff; --accent-2:#f28fd6; --accent-ink:#13041f; --accent-soft:rgba(180,108,255,.16);
+  --narration:#9d9da7; --dialogue:#ffffff; --ring:#f59e2b; --online:#3ddc84;
+  --danger:#ff6b7f; --glass:rgba(22,22,28,.82);
+  --shadow:0 12px 34px rgba(0,0,0,.6);
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  background:var(--bg);color:var(--text);
+  font-family:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased;overflow:hidden;
+}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+h1,h2,h3{font-family:"Bricolage Grotesque","Atkinson Hyperlegible",system-ui,sans-serif;margin:0;line-height:1.15}
+.hidden{display:none !important}
+.muted{color:var(--muted)}
+.small{font-size:.85rem}
+
+/* ---------- Layout ---------- */
+.app{display:grid;grid-template-columns:290px minmax(0,1fr) 330px;height:100%}
+#side,#story{background:var(--panel);display:flex;flex-direction:column;min-height:0;z-index:30;padding-top:env(safe-area-inset-top,0px)}
+#side{border-right:1px solid var(--line)}
+#story{border-left:1px solid var(--line)}
+#main{display:flex;flex-direction:column;min-width:0;min-height:0;position:relative}
+#scrim{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:25;opacity:0;pointer-events:none;transition:opacity .2s}
+#scrim.on{opacity:1;pointer-events:auto}
+.only-narrow{display:none !important}
+.story-toggle{display:none !important}
+@media (max-width:1099px){
+  .app{grid-template-columns:290px minmax(0,1fr)}
+  #story{position:fixed;top:0;right:0;bottom:0;width:min(360px,92vw);transform:translateX(105%);transition:transform .22s ease;box-shadow:var(--shadow)}
+  #story.open{transform:none}
+  .story-toggle{display:grid !important}
+  .close-story{display:grid !important}
+}
+@media (max-width:759px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  #side{position:fixed;top:0;left:0;bottom:0;width:min(320px,88vw);transform:translateX(-105%);transition:transform .22s ease;box-shadow:var(--shadow)}
+  #side.open{transform:none}
+  .only-narrow{display:grid !important}
+}
+@media (prefers-reduced-motion:reduce){#side,#story,#scrim{transition:none}}
+
+/* ---------- Buttons ---------- */
+.btn{border:1px solid var(--line);background:var(--panel-2);border-radius:12px;padding:9px 14px;font-weight:700;font-size:.92rem;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn:hover{background:var(--raised)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.danger{color:var(--danger);border-color:rgba(255,107,127,.35);background:transparent}
+.btn.ghost{background:transparent}
+.btn.block{width:100%}
+.btn:disabled{opacity:.45;cursor:default}
+.icon-btn{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--panel-2);display:grid;place-items:center;font-size:1.05rem;flex:none}
+.icon-btn:hover{background:var(--raised)}
+.mini{border:1px solid var(--line);background:transparent;border-radius:999px;padding:3px 10px;font-size:.8rem;font-weight:700;color:var(--muted)}
+.mini:hover{color:var(--text);border-color:var(--faint)}
+
+/* ---------- Sidebar ---------- */
+.side-head{display:flex;align-items:center;justify-content:space-between;padding:16px 16px 12px}
+.brand{font-family:"Bricolage Grotesque",system-ui,sans-serif;font-weight:800;font-size:1.25rem;letter-spacing:-.01em;display:flex;align-items:center;gap:10px}
+.brand-mark{width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:var(--accent-ink);display:grid;place-items:center;font-size:1rem}
+.brand small{font-family:"Atkinson Hyperlegible",system-ui,sans-serif;font-weight:400;color:var(--muted);font-size:.85rem}
+.side-new{padding:0 16px 12px}
+.side-scroll{flex:1;overflow-y:auto;padding:4px 10px 16px;min-height:0}
+.sec{margin-top:14px}
+.sec-head{display:flex;align-items:center;justify-content:space-between;padding:0 6px 6px}
+.sec-head h2{font-size:.95rem;font-weight:600;color:var(--muted)}
+.list{display:flex;flex-direction:column;gap:2px}
+.row{display:flex;align-items:center;gap:10px;padding:8px;border-radius:12px;border:1px solid transparent;background:transparent;width:100%;text-align:left;min-width:0}
+.row:hover{background:var(--panel-2)}
+.row.active{background:var(--panel-2);border-color:var(--line)}
+.row-main{display:flex;align-items:center;gap:10px;flex:1;min-width:0;background:none;border:none;padding:0;text-align:left}
+.row-text{min-width:0;flex:1}
+.row-title{font-weight:700;font-size:.93rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row-sub{font-size:.8rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row-acts{display:flex;gap:4px;flex:none}
+.badge{font-size:.72rem;font-weight:700;color:var(--accent-ink);background:var(--accent);border-radius:999px;padding:1px 8px;flex:none}
+.empty{color:var(--faint);font-size:.85rem;padding:4px 8px}
+.side-foot{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;padding:12px 12px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line)}
+.side-foot .btn{padding:9px 6px;font-size:.85rem}
+
+/* ---------- Avatars ---------- */
+.av{width:36px;height:36px;border-radius:50%;flex:none;display:grid;place-items:center;overflow:hidden;font-weight:700;font-size:.85rem;color:#fff;background:var(--raised)}
+.av img{width:100%;height:100%;object-fit:cover;display:block}
+.av.lg{width:44px;height:44px;font-size:1rem}
+.av.xl{width:72px;height:72px;font-size:1.4rem}
+.av.ring{box-shadow:0 0 0 2px var(--ring),0 0 14px rgba(245,158,43,.35)}
+.av.narr{background:#2a2112;color:#f2c46d;font-size:1.1rem}
+.stack{display:flex}
+.stack .av{width:30px;height:30px;font-size:.72rem;border:2px solid var(--panel);margin-left:-9px}
+.stack .av:first-child{margin-left:0}
+
+/* ---------- Floating header ---------- */
+.main-head{
+  position:absolute;top:0;left:0;right:0;z-index:6;display:flex;align-items:center;gap:10px;
+  padding:calc(10px + env(safe-area-inset-top,0px)) 12px 18px;
+  background:linear-gradient(180deg,rgba(5,5,7,.96) 0%,rgba(5,5,7,.75) 60%,rgba(5,5,7,0) 100%);
+  pointer-events:none;
+}
+.main-head>*{pointer-events:auto}
+.fab{width:52px;height:52px;border-radius:50%;border:none;background:var(--glass);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);display:grid;place-items:center;font-size:1.35rem;flex:none}
+.head-pill{
+  flex:1;min-width:0;display:flex;align-items:center;gap:10px;border:none;border-radius:999px;
+  background:var(--glass);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);padding:5px 16px 5px 5px;height:52px;text-align:left
+}
+.head-pill .stack .av{width:42px;height:42px;border-color:transparent}
+.head-pill .stack .av:first-child{box-shadow:0 0 0 2px var(--ring),0 0 12px rgba(245,158,43,.35)}
+.head-name{
+  font-family:"Bricolage Grotesque",system-ui,sans-serif;font-weight:800;font-size:1.05rem;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;
+  background:linear-gradient(90deg,var(--accent),var(--accent-2));-webkit-background-clip:text;background-clip:text;color:transparent
+}
+.online{width:9px;height:9px;border-radius:50%;background:var(--online);flex:none}
+.head-tools{display:flex;align-items:center;gap:4px;background:var(--glass);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-radius:999px;padding:5px;height:52px;flex:none}
+.tool{width:42px;height:42px;border-radius:50%;border:none;background:transparent;display:grid;place-items:center;font-size:1.15rem;color:var(--muted)}
+.tool:hover{color:var(--text)}
+.tool.on{color:var(--accent)}
+.persona-dot{width:42px;height:42px;border-radius:50%;border:none;background:var(--raised);font-weight:800;font-size:1.05rem;display:grid;place-items:center;overflow:hidden;padding:0}
+.persona-dot img{width:100%;height:100%;object-fit:cover}
+
+/* ---------- Stage & messages ---------- */
+.stage{position:relative;flex:1;min-height:0}
+#chat-bg{position:absolute;inset:0;background-size:cover;background-position:center;opacity:0;transition:opacity .3s}
+#chat-bg.on{opacity:1}
+#chat-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,5,7,.82),rgba(5,5,7,.94))}
+#messages{position:absolute;inset:0;overflow-y:auto;padding:calc(88px + env(safe-area-inset-top,0px)) 18px 24px;-webkit-overflow-scrolling:touch}
+.msgs-inner{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:30px}
+.msg{display:block}
+.msg-head{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.msg-head .av{width:54px;height:54px;font-size:1.1rem}
+.msg-who{min-width:0}
+.msg-name{font-weight:700;font-size:1.02rem;color:#c9c9d1;line-height:1.25}
+.msg-time{font-size:.75rem;color:var(--faint)}
+.msg-text{white-space:pre-wrap;overflow-wrap:anywhere;font-size:1.13rem;line-height:1.62}
+.msg.char .msg-text,.msg.narrator .msg-text{font-style:italic;color:var(--narration)}
+.msg-text em{font-style:italic;color:var(--narration)}
+.msg-text .q{font-style:normal;color:var(--dialogue);font-weight:500}
+.msg-text strong{font-style:normal;color:var(--dialogue);font-weight:700}
+.msg.user .msg-body{background:#121217;border:1px solid var(--line);border-radius:20px;padding:14px 18px}
+.msg.user .msg-head{margin-bottom:6px}
+.msg.user .msg-head .av{width:28px;height:28px;font-size:.72rem}
+.msg.user .msg-name{font-size:.88rem;color:var(--muted)}
+.msg.user .msg-text{color:#e6e6ea;font-size:1.06rem}
+.msg.user .msg-text em{color:#a7a7b1}
+.msg.narrator .msg-name{color:#f2c46d}
+.acts{display:flex;align-items:center;gap:2px;flex-wrap:wrap;margin-top:12px;opacity:.5;transition:opacity .15s}
+.msg:hover .acts,.msg:focus-within .acts{opacity:1}
+@media (hover:none){.acts{opacity:.75}}
+.act{border:none;background:transparent;color:var(--muted);font-size:.8rem;font-weight:700;padding:5px 9px;border-radius:8px}
+.act:hover{background:var(--panel-2);color:var(--text)}
+.act.del:hover{color:var(--danger)}
+.act:disabled{opacity:.4;cursor:default}
+.swipe{display:inline-flex;align-items:center;gap:2px;margin-right:6px;color:var(--muted);font-size:.8rem}
+.swipe .act{padding:4px 8px}
+.edit-area{width:100%;min-height:160px;resize:vertical;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;line-height:1.55}
+.edit-row{display:flex;gap:8px;margin-top:8px;justify-content:flex-end}
+.dots{display:inline-flex;gap:5px;padding:6px 0}
+.dots i{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:blink 1.2s infinite ease-in-out}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes blink{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+@media (prefers-reduced-motion:reduce){.dots i{animation:none;opacity:.6}}
+.to-bottom{position:absolute;right:16px;bottom:14px;z-index:4;width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--glass);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);display:grid;place-items:center;font-size:1.2rem;color:var(--text)}
+
+/* ---------- Welcome ---------- */
+.welcome{max-width:560px;margin:4vh auto 0;padding:0 6px}
+.welcome h1{font-size:clamp(2rem,6vw,2.8rem);font-weight:800;letter-spacing:-.02em}
+.welcome p{color:var(--muted);margin:10px 0 22px}
+.steps{display:flex;flex-direction:column;gap:10px}
+.step{display:flex;align-items:center;gap:14px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
+.step-n{width:30px;height:30px;border-radius:50%;background:var(--panel-2);display:grid;place-items:center;font-weight:700;color:var(--accent);flex:none}
+.step.done .step-n{background:var(--accent);color:var(--accent-ink)}
+.step-text{flex:1;min-width:0}
+.step-text b{display:block}
+.step-text span{font-size:.85rem;color:var(--muted)}
+
+/* ---------- Composer ---------- */
+.composer{background:var(--bg);padding:6px 12px calc(10px + env(safe-area-inset-bottom,0px))}
+.composer-box{max-width:760px;margin:0 auto;background:#141418;border:1px solid #26262f;border-radius:28px;padding:12px 12px 10px 14px}
+#input{display:block;width:100%;resize:none;min-height:44px;max-height:200px;background:transparent;border:none;outline:none;padding:6px 6px 8px;line-height:1.45;color:var(--text)}
+#input::placeholder{color:#62626c}
+#input:focus-visible{outline:none}
+.composer-bar{display:flex;align-items:center;gap:8px}
+.composer-bar .spacer{flex:1}
+.round{width:46px;height:46px;border-radius:50%;border:1.5px solid #3a2a36;background:#1c1418;display:grid;place-items:center;font-size:1rem;color:#ff8fa6;flex:none}
+.round:disabled{opacity:.4;cursor:default}
+.status{font-size:.82rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.chip{display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 16px;border-radius:999px;border:none;background:var(--accent-soft);color:var(--accent);font-weight:800;font-size:1rem;position:relative;max-width:46vw}
+.chip .chip-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip .spark{font-size:1.1rem;background:linear-gradient(135deg,var(--accent),var(--accent-2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.chip .caret{font-size:.8rem;opacity:.8}
+.chip .key-dot{position:absolute;top:-3px;left:-3px;width:12px;height:12px;border-radius:50%;background:var(--online);border:2px solid #141418}
+.chip .key-dot.off{background:var(--danger)}
+.send{width:46px;height:46px;border-radius:50%;border:none;background:#2a2a33;color:var(--text);font-size:1.2rem;font-weight:800;display:grid;place-items:center;flex:none}
+.send.ready{background:#f4f4f6;color:#0b0b0e}
+.send.stop{background:var(--danger);color:#1a0a0d}
+
+/* ---------- Reply settings sheet ---------- */
+.opt-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.opt{border:1px solid var(--line);background:var(--bg);border-radius:14px;padding:12px;text-align:left}
+.opt b{display:block;font-size:.98rem}
+.opt span{display:block;font-size:.8rem;color:var(--muted);margin-top:2px}
+.opt[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.opt-list{display:flex;flex-wrap:wrap;gap:8px}
+.pill-opt{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 12px 6px 6px;font-weight:700;font-size:.9rem}
+.pill-opt .av{width:26px;height:26px;font-size:.68rem}
+.pill-opt.plain{padding:8px 14px}
+.pill-opt[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.model-line{display:flex;align-items:center;gap:10px;justify-content:space-between;border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--bg)}
+.model-line code{font-size:.85rem;color:var(--text);overflow-wrap:anywhere}
+
+/* ---------- Story page ---------- */
+.story-page{position:absolute;inset:0;z-index:12;background:#101012}
+.sp-scroll{height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(10px + env(safe-area-inset-top,0px)) 16px calc(120px + env(safe-area-inset-bottom,0px))}
+.sp-inner{max-width:720px;margin:0 auto}
+.sp-cover{position:relative;height:clamp(170px,30vh,300px);border-radius:24px;overflow:hidden;background:radial-gradient(120% 120% at 20% 10%,#3b2a52 0%,#1a1424 55%,#0d0d10 100%)}
+.sp-cover img{width:100%;height:100%;object-fit:cover;display:block}
+.sp-cover.from-avatar img{filter:blur(18px) brightness(.55);transform:scale(1.2)}
+.sp-cover-av{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:96px;height:96px;border-radius:50%;overflow:hidden;box-shadow:0 0 0 3px var(--ring),0 0 24px rgba(245,158,43,.4)}
+.sp-cover-av img{filter:none;transform:none}
+.sp-cover .fab{position:absolute;top:14px;left:14px}
+.sp-edit-cover{position:absolute;top:18px;right:14px;border:none;border-radius:999px;padding:8px 14px;font-weight:700;font-size:.85rem;background:var(--glass);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.sp-title{text-align:center;font-size:clamp(1.6rem,6vw,2.2rem);font-weight:800;letter-spacing:-.01em;margin:20px 4px 14px;line-height:1.15;overflow-wrap:anywhere}
+.sp-text{color:#d9d9df;font-size:1.1rem;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.sp-desc{color:#9b9ba4}
+.sp-text.clamp{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden}
+.sp-desc.clamp{-webkit-line-clamp:4}
+.sp-text.placeholder{color:var(--faint);font-style:italic}
+.readmore{display:block;color:#4c9dff;font-weight:700;background:none;border:none;padding:8px 0 0;font-size:1.05rem}
+.sp-cast{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.sp-cast .pill-opt{cursor:default}
+.sp-label{display:flex;align-items:center;justify-content:space-between;margin:30px 0 10px}
+.sp-label h3{font-family:"Atkinson Hyperlegible",system-ui,sans-serif;font-size:.92rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#85858f}
+.sp-meta{font-size:.8rem;color:var(--faint);margin-top:8px}
+.sp-auto{display:flex;align-items:center;gap:10px;margin-top:26px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.sp-auto input{width:18px;height:18px;accent-color:var(--accent);flex:none}
+.sp-auto span{font-size:.92rem}
+.sp-auto small{display:block;color:var(--muted);font-size:.8rem}
+.sp-bar{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px));background:linear-gradient(180deg,rgba(16,16,18,0),rgba(16,16,18,.95) 35%)}
+.sp-bar-inner{max-width:720px;margin:0 auto;display:flex;gap:10px}
+.sp-bar .btn{height:52px;border-radius:999px;font-size:1rem;flex:1}
+.sp-bar .btn.primary{background:linear-gradient(90deg,var(--accent),var(--accent-2));border:none;color:#16061f}
+.sp-bar .btn.ghost{background:var(--panel-2);flex:0 1 auto;padding:0 18px}
+.sp-edit-area{width:100%;min-height:180px;resize:vertical;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;line-height:1.55;font-size:1.02rem}
+.cover-preview{height:120px;border-radius:14px;overflow:hidden;background:var(--panel-2);margin-bottom:8px;display:grid;place-items:center;color:var(--faint);font-size:.85rem}
+.cover-preview img{width:100%;height:100%;object-fit:cover}
+
+/* ---------- Response style sheet ---------- */
+.rs-sub{color:var(--muted);font-size:1.02rem;margin:-6px 0 14px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;margin:0 -18px 16px;border-bottom:2px solid var(--line)}
+.tab{background:none;border:none;padding:12px 8px 13px;font-weight:800;font-size:1.05rem;color:var(--faint);border-bottom:3px solid transparent;margin-bottom:-2px}
+.tab[aria-selected="true"]{color:var(--text);border-bottom-color:var(--text)}
+.rs-list{display:flex;flex-direction:column;gap:10px}
+.rs-card{border:1.5px solid transparent;background:#1b1b21;border-radius:20px;overflow:hidden}
+.rs-card.sel{border-color:#1f9a55;background:linear-gradient(90deg,rgba(31,154,85,.2),rgba(31,154,85,.06))}
+.rs-row{display:flex;align-items:center;gap:6px;padding:12px 8px 12px 12px}
+.rs-main{display:flex;align-items:center;gap:14px;flex:1;min-width:0;background:none;border:none;padding:0;text-align:left}
+.rs-ico{width:50px;height:50px;border-radius:14px;display:grid;place-items:center;font-size:1.45rem;flex:none;border:1.5px solid var(--c);background:var(--cbg)}
+.rs-text{min-width:0;flex:1}
+.rs-name{font-weight:800;font-size:1.06rem}
+.rs-desc{color:var(--muted);font-size:.9rem;font-weight:700;line-height:1.3}
+.rs-check{width:28px;height:28px;border-radius:50%;background:#1fbf6a;color:#06210f;display:grid;place-items:center;font-weight:900;font-size:.9rem;flex:none}
+.rs-chev{width:40px;height:40px;border:none;background:none;color:var(--muted);font-size:1.1rem;display:grid;place-items:center;flex:none;transition:transform .15s}
+.rs-chev[aria-expanded="true"]{transform:rotate(180deg)}
+.rs-detail{padding:0 16px 14px 76px;color:#c5c5cc;font-size:.92rem;line-height:1.5}
+.rs-detail p{margin:0 0 10px;white-space:pre-wrap}
+.rs-detail .rs-actions{display:flex;gap:8px;flex-wrap:wrap}
+.rs-empty{text-align:center;color:var(--muted);padding:20px 10px}
+.emoji-row{display:flex;flex-wrap:wrap;gap:6px}
+.emoji-opt{width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:1.3rem}
+.emoji-opt[aria-pressed="true"]{border:2px solid var(--accent);background:var(--accent-soft)}
+.style-line{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--bg)}
+.style-line .rs-ico{width:40px;height:40px;font-size:1.15rem;border-radius:12px}
+@media (prefers-reduced-motion:reduce){.rs-chev{transition:none}}
+
+/* ---------- Story panel ---------- */
+.story-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--line)}
+.story-head h2{font-size:1.1rem;font-weight:600}
+.close-story{display:none !important}
+.story-scroll{flex:1;overflow-y:auto;padding:16px;min-height:0;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+
+/* ---------- Fields ---------- */
+.field{display:block;margin-bottom:16px}
+.field>span,.field-label{display:block;font-weight:700;font-size:.88rem;margin-bottom:6px}
+.field small{display:block;color:var(--muted);font-size:.8rem;margin-top:5px;line-height:1.4}
+.field input[type=text],.field input[type=url],.field input[type=password],.field input[type=number],.field textarea,.field select{
+  width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px
+}
+.field textarea{resize:vertical;min-height:84px;line-height:1.45}
+.field input[type=range]{width:100%;accent-color:var(--accent)}
+.inline{display:flex;gap:8px;align-items:center}
+.inline>input{flex:1;min-width:0}
+.checks{display:flex;flex-direction:column;gap:6px}
+.check{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer}
+.check input{width:18px;height:18px;accent-color:var(--accent);flex:none}
+.check .av{width:28px;height:28px;font-size:.7rem}
+.toggle{display:flex;align-items:center;gap:10px;cursor:pointer}
+.toggle input{width:18px;height:18px;accent-color:var(--accent)}
+.counter{float:right;font-weight:400;color:var(--faint);font-size:.78rem;font-style:normal}
+.divider{height:1px;background:var(--line);margin:6px 0 18px}
+
+/* ---------- Modal ---------- */
+.modal-wrap{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.75);display:flex;align-items:flex-end;justify-content:center}
+@media (min-width:640px){.modal-wrap{align-items:center;padding:20px}}
+.modal{background:var(--panel);border:1px solid var(--line);width:100%;max-width:580px;max-height:92vh;display:flex;flex-direction:column;border-radius:22px 22px 0 0;box-shadow:var(--shadow)}
+@media (min-width:640px){.modal{border-radius:22px}}
+.modal-head{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border-bottom:1px solid var(--line)}
+.modal-head h2{font-size:1.2rem;font-weight:800}
+.modal-body{padding:18px;overflow-y:auto}
+.modal-foot{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;padding:12px 18px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line)}
+.modal-foot .spacer{flex:1}
+.av-edit{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+.av-edit .inline{flex:1}
+
+/* ---------- Toasts ---------- */
+#toasts{position:fixed;left:50%;bottom:calc(130px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;display:flex;flex-direction:column;gap:8px;width:min(440px,92vw);pointer-events:none}
+.toast{background:var(--raised);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:.9rem;box-shadow:var(--shadow);pointer-events:auto}
+.toast.err{border-color:rgba(255,107,127,.5)}
+.toast.err::before{content:"⚠ ";color:var(--danger)}
+
+/* iOS: keep form controls at 16px so Safari doesn't zoom in on focus */
+@supports (-webkit-touch-callout:none){
+  input,textarea,select{font-size:16px !important}
+  body{-webkit-text-size-adjust:100%}
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- ============ LEFT SIDEBAR ============ -->
+  <aside id="side" aria-label="Library">
+    <div class="side-head">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">✦</span><span>Clank <small>personal</small></span></div>
+      <button class="icon-btn only-narrow" id="close-side" aria-label="Close menu">✕</button>
+    </div>
+    <div class="side-new"><button class="btn primary block" id="new-chat-btn">+ New chat</button></div>
+    <div class="side-scroll">
+      <section class="sec">
+        <div class="sec-head"><h2>Chats</h2></div>
+        <div class="list" id="chat-list"></div>
+      </section>
+      <section class="sec">
+        <div class="sec-head"><h2>Characters</h2><button class="mini" id="add-char-btn">+ Add</button></div>
+        <div class="list" id="char-list"></div>
+      </section>
+      <section class="sec">
+        <div class="sec-head"><h2>Personas</h2><button class="mini" id="add-persona-btn">+ Add</button></div>
+        <div class="list" id="persona-list"></div>
+      </section>
+    </div>
+    <div class="side-foot">
+      <button class="btn" id="settings-btn">⚙ Settings</button>
+      <button class="btn" id="export-btn">Export</button>
+      <button class="btn" id="import-btn">Import</button>
+      <input type="file" id="import-file" accept=".json,application/json" hidden>
+    </div>
+  </aside>
+
+  <!-- ============ MAIN ============ -->
+  <main id="main">
+    <header class="main-head">
+      <button class="fab only-narrow" id="open-side" aria-label="Open library">←</button>
+      <button class="head-pill" id="head-pill" aria-label="Open story settings">
+        <div class="stack" id="head-avatars"></div>
+        <span class="head-name" id="head-name">Clank</span>
+        <span class="online hidden" id="head-online" aria-hidden="true"></span>
+      </button>
+      <div class="head-tools" id="head-tools">
+        <button class="tool" id="read-toggle" aria-label="Read replies aloud" aria-pressed="false" title="Read new replies aloud">🔈</button>
+        <button class="tool story-toggle" id="open-story" aria-label="Story settings">⋮</button>
+        <button class="persona-dot" id="persona-dot" aria-label="Edit your persona">?</button>
+      </div>
+    </header>
+    <div class="stage">
+      <div id="chat-bg"></div>
+      <div id="messages" aria-live="polite"></div>
+      <button class="to-bottom hidden" id="to-bottom" aria-label="Jump to latest message">⌄</button>
+    </div>
+    <section class="story-page hidden" id="story-page" aria-label="Story details">
+      <div class="sp-scroll" id="sp-scroll"></div>
+      <div class="sp-bar"><div class="sp-bar-inner">
+        <button class="btn ghost" id="sp-update">✦ Update</button>
+        <button class="btn primary" id="sp-continue">Continue story</button>
+      </div></div>
+    </section>
+    <div class="composer" id="composer">
+      <div class="composer-box">
+        <textarea id="input" rows="1" placeholder="Type something" aria-label="Your message"></textarea>
+        <div class="composer-bar">
+          <button class="round" id="next-btn" title="Let the story continue without you" aria-label="Let the AI take the next turn">▶</button>
+          <span class="status" id="status"></span>
+          <span class="spacer"></span>
+          <button class="chip" id="mode-chip" aria-haspopup="dialog" aria-label="Reply settings">
+            <span class="key-dot" id="key-dot" aria-hidden="true"></span>
+            <span class="spark" aria-hidden="true">✦</span><span class="chip-label" id="mode-label">Long</span><span class="caret" aria-hidden="true">⌄</span>
+          </button>
+          <button class="send" id="send-btn" aria-label="Send">↑</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ============ RIGHT: STORY PANEL ============ -->
+  <aside id="story" aria-label="Story settings">
+    <div class="story-head">
+      <h2>Story</h2>
+      <button class="icon-btn close-story" id="close-story" aria-label="Close story panel">✕</button>
+    </div>
+    <div class="story-scroll">
+      <div id="story-empty" class="muted small">Open a chat to set its scene, cast, persona and pinned memory.</div>
+      <div id="story-body" class="hidden">
+        <button class="btn block" id="s-open-page" style="margin-bottom:16px">Open story page</button>
+        <label class="field"><span>Chat title</span><input type="text" id="s-title" placeholder="Untitled chat" maxlength="80"></label>
+        <label class="field"><span>Playing as</span><select id="s-persona"></select>
+          <small>The persona the AI treats you as in this chat.</small></label>
+        <div class="field"><span class="field-label">In this scene</span><div class="checks" id="s-cast"></div>
+          <small>Add several characters and the Narrator for a group scene.</small></div>
+        <label class="field"><span>Pinned memory / story notes <em class="counter" id="s-notes-count"></em></span>
+          <textarea id="s-notes" rows="7" placeholder="Key facts the AI must always remember: relationships, secrets, injuries, where everyone is, what just happened…"></textarea>
+          <small>Sent with every prompt in this chat.</small></label>
+        <label class="field"><span>Scene / scenario</span>
+          <textarea id="s-scenario" rows="5" placeholder="Where and when the story takes place, and what is going on right now."></textarea></label>
+        <label class="field"><span>Background image URL</span>
+          <input type="url" id="s-bg" placeholder="https://…/image.jpg"></label>
+        <div class="divider"></div>
+        <button class="btn danger block" id="s-delete">Delete this chat</button>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<div id="scrim"></div>
+<div id="modal-root"></div>
+<div id="toasts" role="status"></div>
+
+<script>
+(() => {
+'use strict';
+
+/* =====================================================================
+   Constants & defaults
+   ===================================================================== */
+const STORAGE_KEY = 'clank-personal-v1';
+const NARRATOR_ID = 'narrator';
+const API_URL = 'https://openrouter.ai/api/v1/chat/completions';
+const MODELS_URL = 'https://openrouter.ai/api/v1/models';
+
+const DEFAULT_SYSTEM = [
+  'You are a skilled creative writer collaborating with the user on an immersive, interactive roleplay story.',
+  '- Stay in character at all times and write only as the character you are asked to voice.',
+  '- Never write dialogue, actions, thoughts or decisions for {{user}}; leave room for {{user}} to respond.',
+  '- Put actions and descriptions in *asterisks* and spoken words in "quotes".',
+  '- Use vivid, specific detail, keep the story moving, and avoid repeating earlier phrasing.',
+  '- Stay consistent with the character descriptions, the scenario and the pinned story notes.'
+].join('\n');
+
+const NARRATOR = {
+  id: NARRATOR_ID, name: 'Narrator', avatar: '',
+  personality: 'The Narrator is an omniscient storyteller. It describes settings, events, consequences and the actions of side characters in vivid third-person prose, introduces complications to keep the plot moving, and never decides what {{user}} says, does or feels.',
+  example: '', firstMessage: ''
+};
+
+const SUGGESTED_MODELS = [
+  'deepseek/deepseek-chat',
+  'anthropic/claude-3.5-sonnet',
+  'openai/gpt-4o-mini',
+  'google/gemini-flash-1.5',
+  'meta-llama/llama-3.1-70b-instruct',
+  'mistralai/mistral-nemo'
+];
+
+const LENGTHS = {
+  short:  { label: 'Short',  tokens: 300,  hint: '1–2 paragraphs',          instr: 'Keep this reply brief: one or two short paragraphs.' },
+  medium: { label: 'Medium', tokens: 600,  hint: '2–4 paragraphs',          instr: 'Write two to four paragraphs.' },
+  long:   { label: 'Long',   tokens: 1000, hint: '4–6 rich paragraphs',     instr: 'Write a long, immersive reply of four to six paragraphs, weaving narration, body language, sensory detail, inner thoughts and dialogue together.' },
+  epic:   { label: 'Epic',   tokens: 1800, hint: '6+ novel-style paragraphs', instr: 'Write a very long, novel-quality reply of six or more paragraphs, rich in narration, atmosphere, inner thoughts, body language and dialogue, and let other characters in the scene react where it fits.' }
+};
+
+const STYLE_PRESETS = [
+  { id: 'unspecified', name: 'Unspecified', desc: 'The character’s own voice and your global instructions', icon: '💬', color: '#2fbf4a', instr: '' },
+  { id: 'roleplay', name: 'Roleplay', desc: 'Narrative-driven and immersive storytelling', icon: '🎮', color: '#a0a0aa',
+    instr: 'Write immersive, narrative-driven roleplay. Blend the character’s dialogue with vivid narration of actions, surroundings and body language. Show emotions through detail rather than naming them, keep the plot moving, and end on a moment that invites {{user}} to respond.' },
+  { id: 'cinematic', name: 'Cinematic', desc: 'Vivid scenes, told like a film', icon: '🎬', color: '#4c9dff',
+    instr: 'Tell each moment like a film scene. Establish the setting with sharp visual and sound detail, use short paragraphs for pacing, and cut between action and dialogue. Build atmosphere and let important moments breathe.' },
+  { id: 'casual', name: 'Casual', desc: 'Short, relaxed, and straight to the point', icon: '✌️', color: '#f08a24', length: 'short',
+    instr: 'Reply casually and naturally, like chatting with a friend. Keep it short (a few sentences), relaxed and mostly dialogue, with only brief actions and no long descriptions.' },
+  { id: 'quickfire', name: 'Quickfire', desc: 'Short, punchy turns that react to your every move', icon: '⚡', color: '#ff4d5e', length: 'short',
+    instr: 'Keep each turn short and punchy: one to three sentences that react directly and specifically to what {{user}} just said or did. Use quick dialogue and one vivid action. Keep the energy high and hand the moment back fast.' },
+  { id: 'comedy', name: 'Comedy', desc: 'Witty, playful, and full of banter', icon: '😄', color: '#f2c94c',
+    instr: 'Lean into humour: witty banter, comic timing, playful exaggeration and running jokes, while staying in character and keeping the story moving.' },
+  { id: 'suspense', name: 'Suspense', desc: 'Mystery, tension, and slow-building dread', icon: '🕯️', color: '#a46cff',
+    instr: 'Build suspense and mystery. Hint at secrets, use foreshadowing and uneasy details, reveal information slowly, and end replies on a hook or an open question. Keep danger tense rather than graphic.' }
+];
+const STYLE_ICONS = ['✨','📖','🗡️','🌙','🔥','🌊','🧭','🎭','🐉','👑','🌸','☕','🎲','🕹️','🧪','🌌'];
+const STYLE_COLORS = ['#4c9dff','#2fbf4a','#f08a24','#a46cff','#ff4d5e','#f2c94c','#3fc1c9','#a0a0aa'];
+
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+
+function defaults(){
+  const personaId = 'p_' + uid();
+  return {
+    version: 1,
+    settings: {
+      apiKey: '', model: 'deepseek/deepseek-chat', temperature: 0.9, maxTokens: 1000, replyLength: 'long', styleId: 'roleplay',
+      historyLimit: 60, stream: true, groupReplies: 1, readAloud: false, systemPrompt: DEFAULT_SYSTEM
+    },
+    characters: [{
+      id: 'c_' + uid(), name: 'Bolt', avatar: '',
+      personality: 'Bolt is an old, slightly rusty maintenance robot who has kept a lighthouse on a foggy island for 212 years. Gentle, patient and dry-humoured; speaks in calm, short sentences and sometimes whirrs or clanks. Collects things that wash ashore and invents a backstory for each. Quietly worries that the ships stopped coming because of something out in the fog.',
+      example: '{{user}}: What is that you are holding?\n{{char}}: *turns the object over in careful metal fingers* A teacup. Chipped. *whirr* I believe it belonged to a sea captain who hated tea but loved the shape of the cup.',
+      firstMessage: '*a lantern swings toward you, followed by a slow clank-clank of metal feet on wet stone* Oh. A visitor. The first in forty-one years. *whirr* You are soaked, {{user}}. Come up to the lamp room. It is warm, and I have tea. I do not drink it. I simply like having it.'
+    }],
+    personas: [{ id: personaId, name: 'Traveler', avatar: '', appearance: '', details: '' }],
+    activePersonaId: personaId,
+    styles: [],
+    chats: [],
+    activeChatId: null
+  };
+}
+
+/* =====================================================================
+   State, load, save
+   ===================================================================== */
+function normMsg(m){
+  const swipes = Array.isArray(m.swipes) && m.swipes.length ? m.swipes.map(x => String(x ?? '')) : [String(m.content ?? '')];
+  return {
+    id: m.id || uid(),
+    role: ['user','char','narrator'].includes(m.role) ? m.role : 'char',
+    charId: m.charId || null,
+    name: String(m.name || ''),
+    swipes,
+    swipeIdx: Math.min(Math.max(0, m.swipeIdx | 0), swipes.length - 1),
+    ts: m.ts || Date.now()
+  };
+}
+
+function normalize(raw){
+  const d = defaults();
+  if (!raw || typeof raw !== 'object') return d;
+  const s = {};
+  s.version = 1;
+  s.settings = Object.assign({}, d.settings, raw.settings || {});
+  if (!LENGTHS[s.settings.replyLength]) {
+    s.settings.replyLength = 'long';
+    s.settings.maxTokens = Math.max(parseInt(s.settings.maxTokens, 10) || 0, LENGTHS.long.tokens);
+  }
+  s.characters = Array.isArray(raw.characters)
+    ? raw.characters.filter(c => c && c.name).map(c => ({ avatar:'', personality:'', example:'', firstMessage:'', ...c, id: c.id || 'c_' + uid() }))
+    : d.characters;
+  s.styles = Array.isArray(raw.styles) ? raw.styles.filter(x => x && x.name).map(x => ({ desc: '', icon: '✨', color: '#4c9dff', instr: '', length: '', ...x, id: x.id || 'st_' + uid() })) : [];
+  s.personas = Array.isArray(raw.personas) && raw.personas.length
+    ? raw.personas.filter(p => p && p.name).map(p => ({ avatar:'', appearance:'', details:'', ...p, id: p.id || 'p_' + uid() }))
+    : d.personas;
+  if (!s.personas.length) s.personas = d.personas;
+  s.activePersonaId = s.personas.some(p => p.id === raw.activePersonaId) ? raw.activePersonaId : s.personas[0].id;
+  s.chats = Array.isArray(raw.chats) ? raw.chats.filter(Boolean).map(c => ({
+    title:'', characterIds:[], narrator:false, scenario:'', background:'', notes:'', personaId:null,
+    cover:'', description:'', charState:'', plot:'', autoSummary:false, summaryAt:0, summaryTs:0,
+    createdAt: Date.now(), updatedAt: Date.now(),
+    ...c,
+    id: c.id || 'h_' + uid(),
+    characterIds: Array.isArray(c.characterIds) ? c.characterIds : [],
+    messages: Array.isArray(c.messages) ? c.messages.filter(Boolean).map(normMsg) : []
+  })) : [];
+  s.activeChatId = s.chats.some(c => c.id === raw.activeChatId) ? raw.activeChatId : null;
+  return s;
+}
+
+function load(){
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return normalize(JSON.parse(raw));
+  } catch (e) { console.warn('Could not load saved data', e); }
+  return defaults();
+}
+
+let state = load();
+let saveTimer = null;
+function save(){
+  clearTimeout(saveTimer); saveTimer = null;
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+  catch (e) { toast('Browser storage is full. Export a backup, then delete old chats or uploaded avatars.', true); }
+}
+function saveSoon(){ clearTimeout(saveTimer); saveTimer = setTimeout(save, 400); }
+window.addEventListener('beforeunload', () => { if (saveTimer) save(); });
+
+/* =====================================================================
+   Lookups & helpers
+   ===================================================================== */
+const $ = s => document.querySelector(s);
+const getChar = id => id === NARRATOR_ID ? NARRATOR : state.characters.find(c => c.id === id);
+const getPersonaById = id => state.personas.find(p => p.id === id);
+const activeChat = () => state.chats.find(c => c.id === state.activeChatId) || null;
+function getPersona(chat){
+  return (chat && getPersonaById(chat.personaId)) || getPersonaById(state.activePersonaId) || state.personas[0];
+}
+function castIds(chat){
+  const ids = chat.characterIds.filter(id => state.characters.some(c => c.id === id));
+  if (chat.narrator) ids.push(NARRATOR_ID);
+  return ids;
+}
+const isGroup = chat => castIds(chat).length > 1;
+const curText = m => m.swipes[m.swipeIdx] || '';
+function chatTitle(chat){
+  if (chat.title && chat.title.trim()) return chat.title.trim();
+  const names = castIds(chat).map(id => getChar(id).name);
+  return names.length ? names.join(', ') : 'Untitled chat';
+}
+function escRe(s){ return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+function fill(text, user, char){
+  return String(text || '')
+    .replace(/\{\{\s*user\s*\}\}/gi, user || 'User')
+    .replace(/\{\{\s*char\s*\}\}/gi, char || 'Character');
+}
+function colorFor(name){
+  let h = 0; for (const ch of String(name)) h = (h * 31 + ch.charCodeAt(0)) % 360;
+  return `hsl(${h} 42% 36%)`;
+}
+function initials(name){
+  const parts = String(name || '?').trim().split(/\s+/);
+  return ((parts[0] || '?')[0] + (parts[1] ? parts[1][0] : '')).toUpperCase();
+}
+const safeImg = url => typeof url === 'string' && /^(https?:\/\/|data:image\/)/i.test(url.trim());
+function timeStr(ts){
+  const d = new Date(ts);
+  return d.toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' });
+}
+
+function el(tag, attrs, ...kids){
+  const n = document.createElement(tag);
+  if (attrs) for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === 'class') n.className = v;
+    else if (k === 'text') n.textContent = v;
+    else if (k === 'value') n.value = v;
+    else if (k === 'checked') n.checked = !!v;
+    else if (k === 'disabled') n.disabled = !!v;
+    else if (k.startsWith('on') && typeof v === 'function') n.addEventListener(k.slice(2), v);
+    else n.setAttribute(k, v === true ? '' : v);
+  }
+  for (const kid of kids.flat()) {
+    if (kid == null || kid === false) continue;
+    n.appendChild(typeof kid === 'string' ? document.createTextNode(kid) : kid);
+  }
+  return n;
+}
+
+function avatarEl(src, name, opts = {}){
+  const isNarr = opts.narrator;
+  const d = el('div', { class: 'av' + (opts.size ? ' ' + opts.size : '') + (isNarr ? ' narr' : ''), 'aria-hidden': 'true' });
+  if (isNarr) { d.textContent = '📜'; return d; }
+  d.style.background = colorFor(name);
+  d.textContent = initials(name);
+  if (safeImg(src)) {
+    const img = new Image();
+    img.alt = '';
+    img.onload = () => { d.textContent = ''; d.appendChild(img); };
+    img.referrerPolicy = 'no-referrer';
+    img.src = src.trim();
+  }
+  return d;
+}
+
+/* Safe rich text: *actions*, **bold**, "dialogue" — built from text nodes only */
+function renderText(node, text){
+  node.textContent = '';
+  const re = /(\*\*[^*\n]+?\*\*|\*[^*\n]+?\*|"[^"\n]+?"|“[^”\n]+?”)/g;
+  let last = 0, m;
+  const s = String(text);
+  while ((m = re.exec(s))) {
+    if (m.index > last) node.appendChild(document.createTextNode(s.slice(last, m.index)));
+    const t = m[0];
+    if (t.startsWith('**')) node.appendChild(el('strong', { text: t.slice(2, -2) }));
+    else if (t.startsWith('*')) node.appendChild(el('em', { text: t.slice(1, -1) }));
+    else node.appendChild(el('span', { class: 'q', text: t }));
+    last = m.index + t.length;
+  }
+  if (last < s.length) node.appendChild(document.createTextNode(s.slice(last)));
+}
+
+/* =====================================================================
+   Toasts, modals, confirm
+   ===================================================================== */
+function toast(msg, isErr){
+  const t = el('div', { class: 'toast' + (isErr ? ' err' : ''), text: msg });
+  $('#toasts').appendChild(t);
+  setTimeout(() => t.remove(), isErr ? 6500 : 3500);
+}
+
+let modalStack = [];
+function openModal({ title, body, actions = [], onClose }){
+  const close = () => {
+    wrap.remove();
+    modalStack = modalStack.filter(m => m !== api);
+    if (onClose) onClose();
+  };
+  const foot = el('div', { class: 'modal-foot' }, actions);
+  const wrap = el('div', { class: 'modal-wrap', role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
+    el('div', { class: 'modal' },
+      el('div', { class: 'modal-head' }, el('h2', { text: title }), el('button', { class: 'icon-btn', 'aria-label': 'Close', onclick: () => close() }, '✕')),
+      el('div', { class: 'modal-body' }, body),
+      actions.length ? foot : null
+    )
+  );
+  wrap.addEventListener('mousedown', e => { if (e.target === wrap) close(); });
+  $('#modal-root').appendChild(wrap);
+  const api = { close, wrap };
+  modalStack.push(api);
+  setTimeout(() => { const f = wrap.querySelector('input:not([type=checkbox]):not([type=file]),textarea,select'); if (f && matchMedia('(pointer:fine)').matches) f.focus(); }, 30);
+  return api;
+}
+
+function confirmBox(title, text, okLabel = 'Delete', danger = true){
+  return new Promise(resolve => {
+    let done = false;
+    const finish = v => { if (done) return; done = true; m.close(); resolve(v); };
+    const m = openModal({
+      title, body: el('p', { style: 'margin:0', text }),
+      actions: [
+        el('button', { class: 'btn', onclick: () => finish(false) }, 'Cancel'),
+        el('button', { class: 'btn ' + (danger ? 'danger' : 'primary'), onclick: () => finish(true) }, okLabel)
+      ],
+      onClose: () => { if (!done) { done = true; resolve(false); } }
+    });
+  });
+}
+
+function field(label, input, hint){
+  return el('label', { class: 'field' }, el('span', { text: label }), input, hint ? el('small', { text: hint }) : null);
+}
+
+/* =====================================================================
+   Drawers
+   ===================================================================== */
+function openSide(){ if (matchMedia('(min-width:760px)').matches) return; $('#side').classList.add('open'); $('#scrim').classList.add('on'); }
+function openStory(){ if (matchMedia('(min-width:1100px)').matches) { const t = $('#s-notes'); if (t && activeChat()) t.focus(); return; } $('#story').classList.add('open'); $('#scrim').classList.add('on'); }
+function closeDrawers(){ $('#side').classList.remove('open'); $('#story').classList.remove('open'); $('#scrim').classList.remove('on'); }
+$('#open-side').addEventListener('click', openSide);
+$('#close-side').addEventListener('click', closeDrawers);
+$('#open-story').addEventListener('click', openStory);
+$('#head-pill').addEventListener('click', () => { if (activeChat()) openStoryPage(); else openSide(); });
+$('#persona-dot').addEventListener('click', () => editPersona(getPersona(activeChat()).id));
+$('#close-story').addEventListener('click', closeDrawers);
+$('#scrim').addEventListener('click', closeDrawers);
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (modalStack.length) modalStack[modalStack.length - 1].close();
+  else if (!$('#story-page').classList.contains('hidden')) closeStoryPage();
+  else closeDrawers();
+});
+
+/* =====================================================================
+   Sidebar
+   ===================================================================== */
+function renderSidebar(){
+  // Chats
+  const cl = $('#chat-list'); cl.textContent = '';
+  const chats = [...state.chats].sort((a, b) => b.updatedAt - a.updatedAt);
+  if (!chats.length) cl.appendChild(el('div', { class: 'empty', text: 'No chats yet.' }));
+  for (const chat of chats) {
+    const stack = el('div', { class: 'stack' });
+    castIds(chat).slice(0, 3).forEach(id => { const c = getChar(id); stack.appendChild(avatarEl(c.avatar, c.name, { narrator: id === NARRATOR_ID })); });
+    if (!stack.childNodes.length) stack.appendChild(avatarEl('', '?'));
+    const last = chat.messages[chat.messages.length - 1];
+    const sub = last ? (last.name ? last.name + ': ' : '') + curText(last).replace(/\s+/g, ' ').slice(0, 70) : 'No messages yet';
+    cl.appendChild(el('button', {
+      class: 'row' + (chat.id === state.activeChatId ? ' active' : ''),
+      onclick: () => { state.activeChatId = chat.id; save(); closeDrawers(); closeStoryPage(); renderAll(true); }
+    }, stack, el('div', { class: 'row-text' }, el('div', { class: 'row-title', text: chatTitle(chat) }), el('div', { class: 'row-sub', text: sub }))));
+  }
+
+  // Characters
+  const chl = $('#char-list'); chl.textContent = '';
+  if (!state.characters.length) chl.appendChild(el('div', { class: 'empty', text: 'Add your first character.' }));
+  for (const c of state.characters) {
+    chl.appendChild(el('div', { class: 'row' },
+      avatarEl(c.avatar, c.name),
+      el('div', { class: 'row-text' }, el('div', { class: 'row-title', text: c.name }),
+        el('div', { class: 'row-sub', text: (c.personality || '').replace(/\s+/g, ' ').slice(0, 60) })),
+      el('div', { class: 'row-acts' },
+        el('button', { class: 'mini', onclick: () => startChat([c.id], false), 'aria-label': 'New chat with ' + c.name }, 'Chat'),
+        el('button', { class: 'mini', onclick: () => editCharacter(c.id), 'aria-label': 'Edit ' + c.name }, 'Edit'))
+    ));
+  }
+
+  // Personas
+  const pl = $('#persona-list'); pl.textContent = '';
+  for (const p of state.personas) {
+    const active = p.id === state.activePersonaId;
+    pl.appendChild(el('div', { class: 'row' + (active ? ' active' : '') },
+      el('button', { class: 'row-main', onclick: () => { state.activePersonaId = p.id; save(); renderAll(); toast('Default persona: ' + p.name); }, 'aria-label': 'Use ' + p.name + ' as default persona' },
+        avatarEl(p.avatar, p.name),
+        el('div', { class: 'row-text' }, el('div', { class: 'row-title', text: p.name }),
+          el('div', { class: 'row-sub', text: (p.appearance || p.details || 'No details yet').replace(/\s+/g, ' ').slice(0, 50) }))),
+      active ? el('span', { class: 'badge', text: 'Default' }) : null,
+      el('div', { class: 'row-acts' }, el('button', { class: 'mini', onclick: () => editPersona(p.id), 'aria-label': 'Edit ' + p.name }, 'Edit'))
+    ));
+  }
+}
+
+/* =====================================================================
+   Header, background, story panel
+   ===================================================================== */
+function renderHeader(){
+  const chat = activeChat();
+  const st = $('#head-avatars'); st.textContent = '';
+  const persona = getPersona(chat);
+  const dot = $('#persona-dot'); dot.textContent = '';
+  if (safeImg(persona.avatar)) { const img = new Image(); img.alt = ''; img.src = persona.avatar; img.onerror = () => { dot.textContent = initials(persona.name)[0]; }; dot.appendChild(img); }
+  else dot.textContent = initials(persona.name)[0];
+  dot.title = 'Playing as ' + persona.name;
+  dot.setAttribute('aria-label', 'Your persona: ' + persona.name + '. Edit');
+  const rt = $('#read-toggle');
+  rt.classList.toggle('on', !!state.settings.readAloud);
+  rt.textContent = state.settings.readAloud ? '🔊' : '🔈';
+  rt.setAttribute('aria-pressed', state.settings.readAloud ? 'true' : 'false');
+  rt.classList.toggle('hidden', !('speechSynthesis' in window));
+  if (!chat) {
+    $('#head-name').textContent = 'Clank';
+    $('#head-online').classList.add('hidden');
+    $('#open-story').classList.add('hidden');
+    return;
+  }
+  $('#open-story').classList.remove('hidden');
+  const cast = castIds(chat);
+  cast.slice(0, 3).forEach(id => { const c = getChar(id); st.appendChild(avatarEl(c.avatar, c.name, { narrator: id === NARRATOR_ID })); });
+  $('#head-name').textContent = chatTitle(chat);
+  $('#head-online').classList.toggle('hidden', !cast.length);
+  $('#head-pill').setAttribute('aria-label', chatTitle(chat) + '. Open story settings');
+}
+
+function applyBackground(){
+  const chat = activeChat();
+  const bg = $('#chat-bg');
+  const url = chat && chat.background && chat.background.trim();
+  if (url && safeImg(url)) { bg.style.backgroundImage = 'url(' + JSON.stringify(url) + ')'; bg.classList.add('on'); }
+  else { bg.style.backgroundImage = ''; bg.classList.remove('on'); }
+}
+
+function renderStory(){
+  const chat = activeChat();
+  $('#story-empty').classList.toggle('hidden', !!chat);
+  $('#story-body').classList.toggle('hidden', !chat);
+  if (!chat) return;
+  $('#s-title').value = chat.title || '';
+  $('#s-notes').value = chat.notes || '';
+  $('#s-scenario').value = chat.scenario || '';
+  $('#s-bg').value = chat.background || '';
+  updateNotesCount();
+
+  const sel = $('#s-persona'); sel.textContent = '';
+  const def = getPersonaById(state.activePersonaId);
+  sel.appendChild(el('option', { value: '', text: `Default persona (${def ? def.name : 'none'})` }));
+  for (const p of state.personas) sel.appendChild(el('option', { value: p.id, text: p.name }));
+  sel.value = getPersonaById(chat.personaId) ? chat.personaId : '';
+
+  const cast = $('#s-cast'); cast.textContent = '';
+  if (!state.characters.length) cast.appendChild(el('div', { class: 'empty', text: 'No characters yet. Add one from the sidebar.' }));
+  for (const c of state.characters) {
+    const cb = el('input', { type: 'checkbox', checked: chat.characterIds.includes(c.id) });
+    cb.addEventListener('change', () => {
+      if (cb.checked) { if (!chat.characterIds.includes(c.id)) chat.characterIds.push(c.id); }
+      else chat.characterIds = chat.characterIds.filter(x => x !== c.id);
+      touch(chat); save(); renderHeader(); renderComposer(); renderSidebar();
+    });
+    cast.appendChild(el('label', { class: 'check' }, cb, avatarEl(c.avatar, c.name), el('span', { text: c.name })));
+  }
+  const ncb = el('input', { type: 'checkbox', checked: chat.narrator });
+  ncb.addEventListener('change', () => { chat.narrator = ncb.checked; touch(chat); save(); renderHeader(); renderComposer(); renderSidebar(); });
+  cast.appendChild(el('label', { class: 'check' }, ncb, avatarEl('', 'Narrator', { narrator: true }), el('span', { text: 'Narrator' })));
+}
+
+function updateNotesCount(){
+  const v = $('#s-notes').value;
+  $('#s-notes-count').textContent = v.length ? `~${Math.ceil(v.length / 4)} tokens` : '';
+}
+function touch(chat){ chat.updatedAt = Date.now(); }
+
+$('#s-title').addEventListener('input', e => { const c = activeChat(); if (!c) return; c.title = e.target.value; saveSoon(); renderHeader(); renderSidebar(); });
+$('#s-notes').addEventListener('input', e => { const c = activeChat(); if (!c) return; c.notes = e.target.value; updateNotesCount(); saveSoon(); });
+$('#s-scenario').addEventListener('input', e => { const c = activeChat(); if (!c) return; c.scenario = e.target.value; saveSoon(); });
+$('#s-bg').addEventListener('input', e => { const c = activeChat(); if (!c) return; c.background = e.target.value; saveSoon(); applyBackground(); });
+$('#s-persona').addEventListener('change', e => { const c = activeChat(); if (!c) return; c.personaId = e.target.value || null; save(); renderHeader(); renderMessages(); });
+$('#s-open-page').addEventListener('click', () => openStoryPage());
+$('#s-delete').addEventListener('click', async () => {
+  const c = activeChat(); if (!c) return;
+  if (!(await confirmBox('Delete chat?', `“${chatTitle(c)}” and all of its messages will be removed. This can’t be undone unless you have a backup.`))) return;
+  state.chats = state.chats.filter(x => x.id !== c.id);
+  state.activeChatId = null; save(); closeDrawers(); renderAll(true);
+});
+
+/* =====================================================================
+   Messages
+   ===================================================================== */
+let busy = false, abortCtl = null, streamingId = null, editingId = null;
+const textNodes = new Map();
+
+function displayText(chat, m){
+  const p = getPersona(chat);
+  const speakerName = m.role === 'user' ? p.name : (getChar(m.charId)?.name || m.name);
+  return fill(curText(m), p.name, speakerName);
+}
+
+function renderWelcome(box){
+  const hasKey = !!state.settings.apiKey;
+  const hasChar = state.characters.length > 0;
+  const step = (n, done, title, sub, btn) => el('div', { class: 'step' + (done ? ' done' : '') },
+    el('div', { class: 'step-n', text: done ? '✓' : String(n) }),
+    el('div', { class: 'step-text' }, el('b', { text: title }), el('span', { text: sub })), btn);
+  box.appendChild(el('div', { class: 'welcome' },
+    el('h1', { text: 'Your stories, your models.' }),
+    el('p', { text: 'Everything lives in this browser. Connect OpenRouter, build a cast, and start a scene.' }),
+    el('div', { class: 'steps' },
+      step(1, hasKey, 'Add your OpenRouter API key', 'Pick a model and tune temperature and length.', el('button', { class: 'btn', onclick: openSettings }, 'Settings')),
+      step(2, hasChar, 'Create a character', 'Name, avatar, personality, example dialogue, first message.', el('button', { class: 'btn', onclick: () => editCharacter(null) }, 'Create')),
+      step(3, false, 'Start a chat', 'One character, or a group scene with a Narrator.', el('button', { class: 'btn primary', onclick: openNewChat }, 'New chat'))
+    )
+  ));
+}
+
+function renderMessages(forceBottom){
+  const box = $('#messages');
+  const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 160;
+  box.textContent = ''; textNodes.clear();
+  const chat = activeChat();
+  if (!chat) { renderWelcome(box); return; }
+  const inner = el('div', { class: 'msgs-inner' });
+  if (!chat.messages.length) inner.appendChild(el('div', { class: 'empty', style: 'text-align:center;padding:30px 0', text: castIds(chat).length ? 'Write the first message, or press ▶ to let the AI open the scene.' : 'Add a character or the Narrator in the Story panel to begin.' }));
+  chat.messages.forEach(m => inner.appendChild(messageEl(chat, m)));
+  box.appendChild(inner);
+  if (forceBottom || nearBottom) box.scrollTop = box.scrollHeight;
+}
+
+function messageEl(chat, m){
+  const isUser = m.role === 'user';
+  const isNarr = m.charId === NARRATOR_ID;
+  const persona = getPersona(chat);
+  const info = isUser ? persona : getChar(m.charId);
+  const name = isUser ? (m.name || persona.name) : (info?.name || m.name || 'Unknown');
+  const wrap = el('article', { class: 'msg ' + (isNarr ? 'narrator' : m.role), 'data-id': m.id });
+  const body = el('div', { class: 'msg-body' });
+  const av = avatarEl(isUser ? persona.avatar : info?.avatar, name, { narrator: isNarr });
+  if (!isUser && !isNarr) av.classList.add('ring');
+  body.appendChild(el('div', { class: 'msg-head' }, av,
+    el('div', { class: 'msg-who' }, el('div', { class: 'msg-name', text: name }), el('div', { class: 'msg-time', text: timeStr(m.ts) }))));
+
+  if (editingId === m.id) {
+    const ta = el('textarea', { class: 'edit-area', value: curText(m), 'aria-label': 'Edit message' });
+    const saveEdit = () => { m.swipes[m.swipeIdx] = ta.value; editingId = null; touch(chat); save(); renderMessages(); renderSidebar(); };
+    ta.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); saveEdit(); } });
+    body.appendChild(ta);
+    body.appendChild(el('div', { class: 'edit-row' },
+      el('button', { class: 'btn', onclick: () => { editingId = null; renderMessages(); } }, 'Cancel'),
+      el('button', { class: 'btn primary', onclick: saveEdit }, 'Save')));
+    setTimeout(() => { ta.focus(); ta.style.height = Math.min(ta.scrollHeight + 4, 480) + 'px'; }, 0);
+  } else {
+    const text = el('div', { class: 'msg-text' });
+    const t = displayText(chat, m);
+    if (!t && streamingId === m.id) text.appendChild(el('span', { class: 'dots', 'aria-label': 'Writing' }, el('i'), el('i'), el('i')));
+    else renderText(text, t);
+    textNodes.set(m.id, text);
+    body.appendChild(text);
+
+    const acts = el('div', { class: 'acts' });
+    if (!isUser && m.swipes.length > 1) {
+      acts.appendChild(el('span', { class: 'swipe' },
+        el('button', { class: 'act', disabled: busy || m.swipeIdx === 0, 'aria-label': 'Previous version', onclick: () => { m.swipeIdx--; save(); renderMessages(); } }, '‹'),
+        el('span', { text: `${m.swipeIdx + 1}/${m.swipes.length}` }),
+        el('button', { class: 'act', disabled: busy, 'aria-label': m.swipeIdx === m.swipes.length - 1 ? 'Generate another version' : 'Next version', onclick: () => {
+          if (m.swipeIdx < m.swipes.length - 1) { m.swipeIdx++; save(); renderMessages(); }
+          else regenerate(chat, m);
+        } }, '›')));
+    }
+    acts.appendChild(el('button', { class: 'act', disabled: busy, onclick: () => { editingId = m.id; renderMessages(); } }, 'Edit'));
+    if (!isUser) acts.appendChild(el('button', { class: 'act', disabled: busy, onclick: () => regenerate(chat, m) }, 'Regenerate'));
+    if (!isUser && 'speechSynthesis' in window) acts.appendChild(el('button', { class: 'act', onclick: () => speak(displayText(chat, m), true) }, 'Listen'));
+    acts.appendChild(el('button', { class: 'act', onclick: () => copyText(displayText(chat, m)) }, 'Copy'));
+    acts.appendChild(el('button', { class: 'act del', disabled: busy, onclick: () => deleteMessage(chat, m) }, 'Delete'));
+    body.appendChild(acts);
+  }
+  wrap.appendChild(body);
+  return wrap;
+}
+
+/* ---------- Read aloud (device voice) ---------- */
+let speakingText = null;
+function speak(text, toggle){
+  if (!('speechSynthesis' in window)) return;
+  const synth = window.speechSynthesis;
+  const clean = String(text).replace(/\*/g, '').trim();
+  if (toggle && synth.speaking && speakingText === clean) { synth.cancel(); speakingText = null; return; }
+  synth.cancel();
+  if (!clean) return;
+  const u = new SpeechSynthesisUtterance(clean);
+  u.onend = () => { if (speakingText === clean) speakingText = null; };
+  speakingText = clean;
+  synth.speak(u);
+}
+$('#read-toggle').addEventListener('click', () => {
+  state.settings.readAloud = !state.settings.readAloud;
+  if (!state.settings.readAloud && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+  save(); renderHeader();
+  toast(state.settings.readAloud ? 'New replies will be read aloud' : 'Read aloud off');
+});
+
+async function copyText(t){
+  try { await navigator.clipboard.writeText(t); toast('Copied'); }
+  catch { toast('Copy isn’t allowed here. Select the text instead.', true); }
+}
+
+async function deleteMessage(chat, m){
+  const extra = m.swipes.length > 1 ? ` It has ${m.swipes.length} versions; all will be removed.` : '';
+  if (!(await confirmBox('Delete message?', 'This message will be removed from the chat.' + extra))) return;
+  chat.messages = chat.messages.filter(x => x !== m);
+  touch(chat); save(); renderMessages(); renderSidebar();
+}
+
+/* =====================================================================
+   Prompt building
+   ===================================================================== */
+function buildPrompt(chat, speakerId, history){
+  const s = state.settings;
+  const persona = getPersona(chat);
+  const user = persona.name;
+  const speaker = getChar(speakerId) || { id: speakerId, name: 'Character', personality: '', example: '' };
+  const group = isGroup(chat);
+  const cast = castIds(chat).map(getChar);
+  const f = (t, who) => fill(t, user, who || speaker.name);
+
+  const sys = [f(s.systemPrompt || DEFAULT_SYSTEM)];
+  if (group) {
+    sys.push(`This is a group scene. Participants: ${cast.map(c => c.name).join(', ')}, and ${user} (played by the user).`);
+    for (const c of cast) sys.push(`## ${c.name}\n${f(c.personality, c.name)}`);
+  } else {
+    sys.push(`## ${speaker.name}\n${f(speaker.personality)}`);
+  }
+  if (speaker.example && speaker.example.trim()) {
+    sys.push(`## Example dialogue for ${speaker.name}\n(Use only as a guide to voice and style; these events are not part of the story.)\n${f(speaker.example)}`);
+  }
+  const pBits = [persona.appearance && 'Appearance: ' + persona.appearance, persona.details && 'Details: ' + persona.details].filter(Boolean);
+  sys.push(`## ${user} (the user's character)\n` + (pBits.length ? f(pBits.join('\n')) : `${user} is played by the user.`));
+  if (chat.description && chat.description.trim()) sys.push(`## Story premise\n${f(chat.description)}`);
+  if (chat.scenario && chat.scenario.trim()) sys.push(`## Scenario\n${f(chat.scenario)}`);
+  if (chat.charState && chat.charState.trim()) sys.push(`## Characters right now\n(Their current state, feelings and relationships. Stay consistent with this.)\n${f(chat.charState)}`);
+  if (chat.plot && chat.plot.trim()) sys.push(`## Plot so far\n(Summary of earlier events. Build on it; don't repeat it.)\n${f(chat.plot)}`);
+  if (chat.notes && chat.notes.trim()) sys.push(`## Pinned memory / story notes\n(Treat these as established facts and keep them consistent.)\n${f(chat.notes)}`);
+  sys.push(group
+    ? `Now write only ${speaker.name}'s next turn${speakerId === NARRATOR_ID ? ' as the Narrator' : ''}. Do not write lines for ${user} or for any other character, and do not start with a name label.`
+    : `Now write only ${speaker.name}'s next reply. Do not write for ${user}, and do not start with a name label.`);
+  const style = getStyle(chat);
+  if (style.instr && style.instr.trim()) sys.push(`## Response style: ${style.name}\n${f(style.instr)}`);
+  sys.push((LENGTHS[s.replyLength] || LENGTHS.long).instr);
+
+  const limit = Math.max(4, parseInt(s.historyLimit, 10) || 60);
+  const conv = [];
+  for (const m of history.slice(-limit)) {
+    const raw = curText(m);
+    if (!raw.trim()) continue;
+    const mine = m.role !== 'user' && m.charId === speakerId;
+    const role = mine ? 'assistant' : 'user';
+    const who = m.role === 'user' ? user : (getChar(m.charId)?.name || m.name || 'Character');
+    let content = fill(raw, user, who);
+    if (!mine && (group || m.role !== 'user')) content = `${who}: ${content}`;
+    const last = conv[conv.length - 1];
+    if (last && last.role === role) last.content += '\n\n' + content;
+    else conv.push({ role, content });
+  }
+  if (!conv.length || conv[0].role !== 'user') conv.unshift({ role: 'user', content: '[The scene begins.]' });
+  if (conv[conv.length - 1].role !== 'user') conv.push({ role: 'user', content: `[Continue the scene. Write ${speaker.name}'s next turn.]` });
+
+  return [{ role: 'system', content: sys.join('\n\n') }, ...conv];
+}
+
+function cleanOutput(text, chat, speakerId){
+  const speakerName = getChar(speakerId)?.name || '';
+  let out = String(text).replace(/^\s+/, '');
+  if (speakerName) out = out.replace(new RegExp('^' + escRe(speakerName) + '\\s*:\\s*', 'i'), '');
+  const others = castIds(chat).filter(id => id !== speakerId).map(id => getChar(id).name);
+  others.push(getPersona(chat).name);
+  for (const o of others) {
+    const idx = out.search(new RegExp('\\n\\s*' + escRe(o) + '\\s*:', 'i'));
+    if (idx >= 0) out = out.slice(0, idx);
+  }
+  return out;
+}
+
+/* =====================================================================
+   OpenRouter API
+   ===================================================================== */
+function friendlyError(status, msg){
+  if (status === 401) return 'OpenRouter rejected the API key (401). Check it in Settings.';
+  if (status === 402) return 'Your OpenRouter account is out of credits (402). Top up or pick a free model.';
+  if (status === 404) return `Model not found (404). Check the model name in Settings. ${msg}`;
+  if (status === 429) return 'Rate limited (429). Wait a moment, then try again.';
+  if (status === 408 || status === 504) return 'The model took too long to respond. Try again or lower the response length.';
+  return `OpenRouter error${status ? ' ' + status : ''}: ${msg}`;
+}
+
+async function callModel(messages, onText, signal, opts = {}){
+  const s = state.settings;
+  const body = {
+    model: (s.model || '').trim(),
+    messages,
+    temperature: opts.temperature ?? Number(s.temperature),
+    max_tokens: opts.maxTokens ?? (parseInt(s.maxTokens, 10) || 400),
+    stream: opts.stream ?? !!s.stream
+  };
+  let res;
+  try {
+    res = await fetch(API_URL, {
+      method: 'POST', signal,
+      headers: { 'Authorization': 'Bearer ' + s.apiKey.trim(), 'Content-Type': 'application/json', 'X-Title': 'Clank Personal' },
+      body: JSON.stringify(body)
+    });
+  } catch (e) {
+    if (e.name === 'AbortError') throw e;
+    throw new Error('Couldn’t reach OpenRouter. Check your internet connection.');
+  }
+  if (!res.ok) {
+    let msg = res.statusText || 'Request failed';
+    try { const j = await res.json(); msg = (j.error && (j.error.message || j.error)) || msg; } catch {}
+    throw new Error(friendlyError(res.status, String(msg)));
+  }
+  if (!body.stream) {
+    const j = await res.json();
+    if (j.error) throw new Error(friendlyError(j.error.code, j.error.message || 'Unknown error'));
+    const t = j.choices?.[0]?.message?.content || '';
+    onText(t);
+    return t;
+  }
+  const reader = res.body.getReader();
+  const dec = new TextDecoder();
+  let buf = '', full = '';
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buf += dec.decode(value, { stream: true });
+    let nl;
+    while ((nl = buf.indexOf('\n')) >= 0) {
+      const line = buf.slice(0, nl).trim();
+      buf = buf.slice(nl + 1);
+      if (!line.startsWith('data:')) continue;
+      const data = line.slice(5).trim();
+      if (data === '[DONE]') return full;
+      let j;
+      try { j = JSON.parse(data); } catch { continue; }
+      if (j.error) throw new Error(friendlyError(j.error.code, j.error.message || 'Stream error'));
+      const d = j.choices?.[0]?.delta?.content;
+      if (d) { full += d; onText(full); }
+    }
+  }
+  return full;
+}
+
+/* =====================================================================
+   Generation flow
+   ===================================================================== */
+function requireReady(chat){
+  if (!state.settings.apiKey.trim()) { toast('Add your OpenRouter API key in Settings first.', true); openSettings(); return false; }
+  if (!state.settings.model.trim()) { toast('Choose a model in Settings first.', true); openSettings(); return false; }
+  if (!castIds(chat).length) { toast('Add a character or the Narrator in the Story panel first.', true); openStory(); return false; }
+  return true;
+}
+
+async function runTurn(chat, speakerId, regenMsg){
+  const speaker = getChar(speakerId);
+  if (!speaker) { toast('That character no longer exists.', true); return false; }
+  const idx = regenMsg ? chat.messages.indexOf(regenMsg) : chat.messages.length;
+  const history = chat.messages.slice(0, idx);
+  const prompt = buildPrompt(chat, speakerId, history);
+
+  let msg = regenMsg;
+  if (!msg) {
+    msg = { id: uid(), role: speakerId === NARRATOR_ID ? 'narrator' : 'char', charId: speakerId, name: speaker.name, swipes: [''], swipeIdx: 0, ts: Date.now() };
+    chat.messages.push(msg);
+  } else {
+    msg.swipes.push(''); msg.swipeIdx = msg.swipes.length - 1; msg.ts = Date.now();
+  }
+  busy = true; streamingId = msg.id; abortCtl = new AbortController();
+  setStatus(`${speaker.name} is writing…`);
+  renderComposer(); renderMessages(!regenMsg);
+
+  let ok = true;
+  try {
+    const raw = await callModel(prompt, t => {
+      msg.swipes[msg.swipeIdx] = cleanOutput(t, chat, speakerId);
+      const node = textNodes.get(msg.id);
+      if (node && activeChat() === chat) {
+        renderText(node, displayText(chat, msg));
+        const box = $('#messages');
+        if (box.scrollHeight - box.scrollTop - box.clientHeight < 200) box.scrollTop = box.scrollHeight;
+      }
+    }, abortCtl.signal);
+    msg.swipes[msg.swipeIdx] = cleanOutput(raw, chat, speakerId).trim();
+    if (!msg.swipes[msg.swipeIdx]) { ok = false; toast('The model returned an empty reply. Try again or switch models.', true); }
+    else {
+      if (state.settings.readAloud) speak(displayText(chat, msg));
+      if (chat.autoSummary && chat.messages.length - (chat.summaryAt || 0) >= 20) setTimeout(() => updateSummary(chat, true), 50);
+    }
+  } catch (e) {
+    ok = false;
+    if (e.name !== 'AbortError') toast(e.message || String(e), true);
+    msg.swipes[msg.swipeIdx] = (msg.swipes[msg.swipeIdx] || '').trim();
+  } finally {
+    if (!msg.swipes[msg.swipeIdx]) {
+      if (msg.swipes.length > 1) { msg.swipes.pop(); msg.swipeIdx = msg.swipes.length - 1; }
+      else chat.messages = chat.messages.filter(x => x !== msg);
+    }
+    busy = false; streamingId = null; abortCtl = null;
+    touch(chat); save(); setStatus('');
+    renderComposer(); renderSidebar();
+    if (activeChat() === chat) renderMessages();
+  }
+  return ok;
+}
+
+function pickSpeaker(chat, used){
+  const pool = castIds(chat);
+  if (!pool.length) return null;
+  if (pool.length === 1) return pool[0];
+  const avail = pool.filter(id => !used.includes(id));
+  const candidates = avail.length ? avail : pool;
+  // Someone named in the latest user message speaks first
+  if (!used.length) {
+    const lastUser = [...chat.messages].reverse().find(m => m.role === 'user');
+    if (lastUser) {
+      const t = curText(lastUser).toLowerCase();
+      const named = candidates.find(id => id !== NARRATOR_ID && t.includes(getChar(id).name.toLowerCase().split(/\s+/)[0]));
+      if (named) return named;
+    }
+  }
+  // Otherwise whoever has gone longest without speaking
+  let best = candidates[0], bestIdx = Infinity;
+  for (const id of candidates) {
+    let li = -1;
+    for (let i = chat.messages.length - 1; i >= 0; i--) if (chat.messages[i].charId === id) { li = i; break; }
+    if (li < bestIdx) { bestIdx = li; best = id; }
+  }
+  return best;
+}
+
+async function aiTurns(chat, count){
+  if (busy || !requireReady(chat)) return;
+  const choice = nextSpeaker;
+  if (choice && choice !== 'auto' && castIds(chat).includes(choice)) { await runTurn(chat, choice); return; }
+  const n = isGroup(chat) ? Math.max(1, Math.min(4, count)) : 1;
+  const used = [];
+  for (let i = 0; i < n; i++) {
+    const sp = pickSpeaker(chat, used);
+    if (!sp) break;
+    used.push(sp);
+    if (!(await runTurn(chat, sp))) break;
+  }
+}
+
+async function regenerate(chat, m){
+  if (busy) return;
+  if (!state.settings.apiKey.trim()) { toast('Add your OpenRouter API key in Settings first.', true); openSettings(); return; }
+  if (!getChar(m.charId)) { toast('The character who wrote this has been deleted, so it can’t be regenerated.', true); return; }
+  await runTurn(chat, m.charId, m);
+}
+
+function setStatus(t){ $('#status').textContent = t; }
+
+/* =====================================================================
+   Composer
+   ===================================================================== */
+let nextSpeaker = 'auto';
+function renderComposer(){
+  const chat = activeChat();
+  $('#composer').classList.toggle('hidden', !chat);
+  if (!chat) return;
+  if (nextSpeaker !== 'auto' && !castIds(chat).includes(nextSpeaker)) nextSpeaker = 'auto';
+  const len = (LENGTHS[state.settings.replyLength] || LENGTHS.long).label;
+  const stName = getStyle(chat).name;
+  $('#mode-label').textContent = nextSpeaker === 'auto' ? stName : `${getChar(nextSpeaker).name}, ${stName.toLowerCase()}`;
+  $('#mode-chip').querySelector('.spark').textContent = getStyle(chat).icon || '✦';
+  const hasKey = !!state.settings.apiKey.trim();
+  $('#key-dot').classList.toggle('off', !hasKey);
+  $('#mode-chip').title = (hasKey ? 'Connected: ' : 'No API key: ') + (state.settings.model || 'no model');
+  const send = $('#send-btn');
+  send.classList.toggle('stop', busy);
+  send.classList.toggle('ready', !busy && !!$('#input').value.trim());
+  send.textContent = busy ? '■' : '↑';
+  send.setAttribute('aria-label', busy ? 'Stop generating' : 'Send');
+  $('#next-btn').disabled = busy;
+}
+
+function openModeMenu(){
+  const chat = activeChat(); if (!chat) return;
+  const s = state.settings;
+  const body = el('div', {});
+  const lenGrid = el('div', { class: 'opt-grid' });
+  const drawLen = () => {
+    lenGrid.textContent = '';
+    for (const [key, L] of Object.entries(LENGTHS)) {
+      lenGrid.appendChild(el('button', { class: 'opt', type: 'button', 'aria-pressed': s.replyLength === key ? 'true' : 'false', onclick: () => {
+        s.replyLength = key; s.maxTokens = L.tokens; save(); drawLen(); renderComposer();
+      } }, el('b', { text: L.label }), el('span', { text: L.hint })));
+    }
+  };
+  drawLen();
+  const st = getStyle(chat);
+  body.appendChild(el('div', { class: 'field' }, el('span', { class: 'field-label', text: 'Response style' }),
+    el('div', { class: 'style-line' }, styleIcon(st), el('div', { class: 'rs-text' }, el('div', { class: 'rs-name', text: st.name }), el('div', { class: 'rs-desc', text: st.desc || '' })),
+      el('button', { class: 'mini', type: 'button', onclick: () => { m.close(); openStyleSheet(); } }, 'Change'))));
+  body.appendChild(el('div', { class: 'field' }, el('span', { class: 'field-label', text: 'Reply length' }), lenGrid,
+    el('small', { text: 'Longer replies take a little more time and use more credits.' })));
+
+  if (isGroup(chat)) {
+    const list = el('div', { class: 'opt-list' });
+    const drawWho = () => {
+      list.textContent = '';
+      list.appendChild(el('button', { class: 'pill-opt plain', type: 'button', 'aria-pressed': nextSpeaker === 'auto' ? 'true' : 'false', onclick: () => { nextSpeaker = 'auto'; drawWho(); renderComposer(); } }, 'Auto'));
+      for (const id of castIds(chat)) {
+        const c = getChar(id);
+        list.appendChild(el('button', { class: 'pill-opt', type: 'button', 'aria-pressed': nextSpeaker === id ? 'true' : 'false', onclick: () => { nextSpeaker = id; drawWho(); renderComposer(); } },
+          avatarEl(c.avatar, c.name, { narrator: id === NARRATOR_ID }), c.name));
+      }
+    };
+    drawWho();
+    body.appendChild(el('div', { class: 'field' }, el('span', { class: 'field-label', text: 'Who replies next' }), list,
+      el('small', { text: 'Auto lets a character you mention reply first, then rotates through the cast.' })));
+  }
+
+  body.appendChild(el('div', { class: 'field' }, el('span', { class: 'field-label', text: 'Model' }),
+    el('div', { class: 'model-line' }, el('code', { text: s.model || 'No model chosen' }),
+      el('button', { class: 'mini', type: 'button', onclick: () => { m.close(); openSettings(); } }, 'Change')),
+    !s.apiKey.trim() ? el('small', { style: 'color:var(--danger)', text: 'No API key yet. Add it in Settings.' }) : null));
+
+  const m = openModal({ title: 'Reply settings', body, actions: [el('button', { class: 'btn primary', onclick: () => m.close() }, 'Done')] });
+}
+$('#mode-chip').addEventListener('click', openModeMenu);
+
+function autoGrow(){ const t = $('#input'); t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 200) + 'px'; renderComposer(); }
+$('#input').addEventListener('input', autoGrow);
+$('#input').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(pointer:fine)').matches) { e.preventDefault(); sendMessage(); }
+});
+$('#send-btn').addEventListener('click', () => { if (busy) { abortCtl && abortCtl.abort(); return; } sendMessage(); });
+$('#next-btn').addEventListener('click', () => { const c = activeChat(); if (c) aiTurns(c, 1); });
+
+async function sendMessage(){
+  const chat = activeChat();
+  if (!chat || busy) return;
+  const input = $('#input');
+  const text = input.value.trim();
+  if (text) {
+    if (!requireReady(chat)) return;
+    chat.messages.push({ id: uid(), role: 'user', charId: null, name: getPersona(chat).name, swipes: [text], swipeIdx: 0, ts: Date.now() });
+    input.value = ''; autoGrow();
+    touch(chat); save(); renderMessages(true); renderSidebar();
+  }
+  await aiTurns(chat, parseInt(state.settings.groupReplies, 10) || 1);
+}
+
+/* =====================================================================
+   Chats
+   ===================================================================== */
+function startChat(ids, narrator, title){
+  const now = Date.now();
+  const chat = { id: 'h_' + uid(), title: title || '', characterIds: [...ids], narrator: !!narrator, scenario: '', background: '', notes: '', personaId: null, cover: '', description: '', charState: '', plot: '', autoSummary: false, summaryAt: 0, summaryTs: 0, messages: [], createdAt: now, updatedAt: now };
+  const first = ids.map(getChar).find(c => c && c.firstMessage && c.firstMessage.trim());
+  if (first) chat.messages.push({ id: uid(), role: 'char', charId: first.id, name: first.name, swipes: [first.firstMessage], swipeIdx: 0, ts: now });
+  state.chats.push(chat);
+  state.activeChatId = chat.id;
+  closeStoryPage();
+  save(); closeDrawers(); renderAll(true);
+}
+
+function openNewChat(){
+  if (!state.characters.length) {
+    const m = openModal({
+      title: 'New chat',
+      body: el('p', { style: 'margin:0', text: 'You don’t have any characters yet. Create one first, or start a scene with only the Narrator.' }),
+      actions: [
+        el('button', { class: 'btn', onclick: () => { m.close(); startChat([], true); } }, 'Narrator only'),
+        el('button', { class: 'btn primary', onclick: () => { m.close(); editCharacter(null); } }, 'Create a character')
+      ]
+    });
+    return;
+  }
+  const checks = state.characters.map(c => ({ c, cb: el('input', { type: 'checkbox' }) }));
+  const narr = el('input', { type: 'checkbox' });
+  const title = el('input', { type: 'text', placeholder: 'Optional', maxlength: '80' });
+  const err = el('p', { class: 'small', style: 'color:var(--danger);margin:0;min-height:1.2em' });
+  const body = el('div', {},
+    el('div', { class: 'field' }, el('span', { class: 'field-label', text: 'Characters' }),
+      el('div', { class: 'checks' }, checks.map(({ c, cb }) => el('label', { class: 'check' }, cb, avatarEl(c.avatar, c.name), el('span', { text: c.name }))))),
+    el('div', { class: 'field' }, el('label', { class: 'check' }, narr, avatarEl('', 'Narrator', { narrator: true }), el('span', { text: 'Include the Narrator' })),
+      el('small', { text: 'The Narrator describes the world, events and side characters.' })),
+    field('Title', title),
+    err
+  );
+  const m = openModal({
+    title: 'New chat', body,
+    actions: [
+      el('button', { class: 'btn', onclick: () => m.close() }, 'Cancel'),
+      el('button', { class: 'btn primary', onclick: () => {
+        const ids = checks.filter(x => x.cb.checked).map(x => x.c.id);
+        if (!ids.length && !narr.checked) { err.textContent = 'Choose at least one character or the Narrator.'; return; }
+        m.close(); startChat(ids, narr.checked, title.value.trim());
+      } }, 'Start chat')
+    ]
+  });
+}
+$('#new-chat-btn').addEventListener('click', openNewChat);
+
+/* =====================================================================
+   Character editor
+   ===================================================================== */
+function fileToImage(file, w, h, quality){
+  return new Promise((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onerror = () => reject(new Error('Couldn’t read that file.'));
+    fr.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('That file isn’t an image the browser can open.'));
+      img.onload = () => {
+        const target = w / h;
+        let sw = img.width, sh = img.width / target;
+        if (sh > img.height) { sh = img.height; sw = img.height * target; }
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        c.getContext('2d').drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, 0, 0, w, h);
+        resolve(c.toDataURL('image/jpeg', quality || 0.85));
+      };
+      img.src = fr.result;
+    };
+    fr.readAsDataURL(file);
+  });
+}
+const fileToAvatar = file => fileToImage(file, 256, 256, 0.85);
+
+function avatarPicker(initialUrl, nameInput){
+  const url = el('input', { type: 'url', placeholder: 'https://…/avatar.png', value: initialUrl && !initialUrl.startsWith('data:') ? initialUrl : '' });
+  let dataUrl = initialUrl && initialUrl.startsWith('data:') ? initialUrl : '';
+  const preview = el('div');
+  const refresh = () => { preview.textContent = ''; preview.appendChild(avatarEl(dataUrl || url.value, nameInput.value || '?', { size: 'xl' })); };
+  const file = el('input', { type: 'file', accept: 'image/*', hidden: true });
+  file.addEventListener('change', async () => {
+    const f = file.files[0]; if (!f) return;
+    try { dataUrl = await fileToAvatar(f); url.value = ''; refresh(); }
+    catch (e) { toast(e.message, true); }
+    file.value = '';
+  });
+  url.addEventListener('input', () => { dataUrl = ''; refresh(); });
+  nameInput.addEventListener('input', refresh);
+  refresh();
+  const node = el('div', { class: 'field' }, el('span', { class: 'field-label', text: 'Avatar' }),
+    el('div', { class: 'av-edit' }, preview,
+      el('div', { class: 'inline' }, url, el('button', { class: 'btn', type: 'button', onclick: () => file.click() }, 'Upload'), file)),
+    el('small', { text: 'Paste an image URL, or upload a picture (it’s shrunk and stored in your browser).' }));
+  return { node, value: () => dataUrl || url.value.trim() };
+}
+
+function editCharacter(id){
+  const existing = id ? state.characters.find(c => c.id === id) : null;
+  const c = existing || { name: '', avatar: '', personality: '', example: '', firstMessage: '' };
+  const name = el('input', { type: 'text', value: c.name, maxlength: '60', placeholder: 'Character name' });
+  const av = avatarPicker(c.avatar, name);
+  const personality = el('textarea', { rows: '7', value: c.personality, placeholder: 'Who they are, how they speak, what they want, their world. You can use {{user}} and {{char}}.' });
+  const example = el('textarea', { rows: '5', value: c.example, placeholder: '{{user}}: Hello?\n{{char}}: *looks up from the map* You’re late.' });
+  const first = el('textarea', { rows: '4', value: c.firstMessage, placeholder: 'The opening message when a new chat starts.' });
+  const err = el('p', { class: 'small', style: 'color:var(--danger);margin:0;min-height:1.2em' });
+
+  const cardFile = el('input', { type: 'file', accept: '.json,application/json', hidden: true });
+  cardFile.addEventListener('change', async () => {
+    const f = cardFile.files[0]; if (!f) return;
+    try {
+      const j = JSON.parse(await f.text());
+      const d = j.data || j;
+      const pName = d.name || d.char_name;
+      if (!pName) throw new Error('No character name found in that file.');
+      name.value = pName;
+      personality.value = [d.description, d.personality && 'Personality: ' + d.personality, d.scenario && 'Scenario: ' + d.scenario, d.system_prompt].filter(Boolean).join('\n\n');
+      example.value = d.mes_example || d.example_dialogue || '';
+      first.value = d.first_mes || d.char_greeting || '';
+      name.dispatchEvent(new Event('input'));
+      toast('Card imported. Review it, then save.');
+    } catch (e) { toast('Couldn’t import that card: ' + e.message, true); }
+    cardFile.value = '';
+  });
+
+  const body = el('div', {},
+    field('Name', name),
+    av.node,
+    field('Personality / system prompt', personality, 'The core description sent to the model. More specific details give better roleplay.'),
+    field('Example dialogue', example, 'Shows the model how this character talks. Not treated as story events.'),
+    field('First message', first, 'Used as the opening line of new chats.'),
+    err,
+    cardFile
+  );
+  const actions = [];
+  if (existing) actions.push(el('button', { class: 'btn danger', onclick: async () => {
+    if (!(await confirmBox('Delete character?', `${existing.name} will be removed from your library and from every chat’s cast. Existing messages stay.`))) return;
+    state.characters = state.characters.filter(x => x.id !== existing.id);
+    state.chats.forEach(ch => { ch.characterIds = ch.characterIds.filter(x => x !== existing.id); });
+    save(); m.close(); renderAll();
+  } }, 'Delete'));
+  actions.push(el('button', { class: 'btn ghost', onclick: () => cardFile.click(), title: 'Import a character card in JSON format' }, 'Import card'));
+  actions.push(el('span', { class: 'spacer' }));
+  actions.push(el('button', { class: 'btn', onclick: () => m.close() }, 'Cancel'));
+  actions.push(el('button', { class: 'btn primary', onclick: () => {
+    if (!name.value.trim()) { err.textContent = 'Give your character a name.'; name.focus(); return; }
+    const data = { name: name.value.trim(), avatar: av.value(), personality: personality.value.trim(), example: example.value.trim(), firstMessage: first.value.trim() };
+    if (existing) Object.assign(existing, data);
+    else state.characters.push({ id: 'c_' + uid(), ...data });
+    save(); m.close(); renderAll();
+    toast(existing ? 'Character saved' : 'Character created');
+  } }, existing ? 'Save' : 'Create'));
+
+  const m = openModal({ title: existing ? 'Edit character' : 'New character', body, actions });
+}
+$('#add-char-btn').addEventListener('click', () => editCharacter(null));
+
+/* =====================================================================
+   Persona editor
+   ===================================================================== */
+function editPersona(id){
+  const existing = id ? getPersonaById(id) : null;
+  const p = existing || { name: '', avatar: '', appearance: '', details: '' };
+  const name = el('input', { type: 'text', value: p.name, maxlength: '60', placeholder: 'Your character’s name' });
+  const av = avatarPicker(p.avatar, name);
+  const appearance = el('textarea', { rows: '3', value: p.appearance, placeholder: 'Tall, windswept hair, a long green coat with too many pockets…' });
+  const details = el('textarea', { rows: '4', value: p.details, placeholder: 'Background, personality, skills, goals — anything the AI should know about you.' });
+  const err = el('p', { class: 'small', style: 'color:var(--danger);margin:0;min-height:1.2em' });
+  const body = el('div', {}, field('Name', name), av.node, field('Appearance', appearance), field('Details', details), err);
+  const actions = [];
+  if (existing && state.personas.length > 1) actions.push(el('button', { class: 'btn danger', onclick: async () => {
+    if (!(await confirmBox('Delete persona?', `${existing.name} will be removed. Chats using it will switch to your default persona.`))) return;
+    state.personas = state.personas.filter(x => x.id !== existing.id);
+    if (state.activePersonaId === existing.id) state.activePersonaId = state.personas[0].id;
+    state.chats.forEach(ch => { if (ch.personaId === existing.id) ch.personaId = null; });
+    save(); m.close(); renderAll();
+  } }, 'Delete'));
+  actions.push(el('span', { class: 'spacer' }));
+  actions.push(el('button', { class: 'btn', onclick: () => m.close() }, 'Cancel'));
+  actions.push(el('button', { class: 'btn primary', onclick: () => {
+    if (!name.value.trim()) { err.textContent = 'Give your persona a name.'; name.focus(); return; }
+    const data = { name: name.value.trim(), avatar: av.value(), appearance: appearance.value.trim(), details: details.value.trim() };
+    if (existing) Object.assign(existing, data);
+    else { const np = { id: 'p_' + uid(), ...data }; state.personas.push(np); }
+    save(); m.close(); renderAll();
+    toast(existing ? 'Persona saved' : 'Persona created');
+  } }, existing ? 'Save' : 'Create'));
+  const m = openModal({ title: existing ? 'Edit persona' : 'New persona', body, actions });
+}
+$('#add-persona-btn').addEventListener('click', () => editPersona(null));
+
+/* =====================================================================
+   Settings
+   ===================================================================== */
+let loadedModels = [];
+function openSettings(){
+  const s = state.settings;
+  const key = el('input', { type: 'password', value: s.apiKey, placeholder: 'sk-or-…', autocomplete: 'off', spellcheck: 'false' });
+  const showKey = el('button', { class: 'btn', type: 'button', onclick: () => { key.type = key.type === 'password' ? 'text' : 'password'; showKey.textContent = key.type === 'password' ? 'Show' : 'Hide'; } }, 'Show');
+  const dl = el('datalist', { id: 'model-options' });
+  const fillDl = list => { dl.textContent = ''; list.forEach(x => dl.appendChild(el('option', { value: x }))); };
+  fillDl(loadedModels.length ? loadedModels : SUGGESTED_MODELS);
+  const model = el('input', { type: 'text', value: s.model, list: 'model-options', placeholder: 'deepseek/deepseek-chat', spellcheck: 'false' });
+  const loadBtn = el('button', { class: 'btn', type: 'button', onclick: async () => {
+    loadBtn.disabled = true; loadBtn.textContent = 'Loading…';
+    try {
+      const r = await fetch(MODELS_URL);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const j = await r.json();
+      loadedModels = (j.data || []).map(x => x.id).filter(Boolean).sort();
+      fillDl(loadedModels);
+      toast(`Loaded ${loadedModels.length} models. Start typing to search.`);
+    } catch (e) { toast('Couldn’t load the model list: ' + e.message, true); }
+    loadBtn.disabled = false; loadBtn.textContent = 'Load list';
+  } }, 'Load list');
+
+  const tempVal = el('span', { class: 'counter', text: Number(s.temperature).toFixed(2) });
+  const temp = el('input', { type: 'range', min: '0', max: '2', step: '0.05', value: String(s.temperature) });
+  temp.addEventListener('input', () => { tempVal.textContent = Number(temp.value).toFixed(2); });
+  const maxTok = el('input', { type: 'number', min: '50', max: '8000', step: '50', value: String(s.maxTokens) });
+  const hist = el('input', { type: 'number', min: '4', max: '500', step: '1', value: String(s.historyLimit) });
+  const groupN = el('input', { type: 'number', min: '1', max: '4', step: '1', value: String(s.groupReplies) });
+  const stream = el('input', { type: 'checkbox', checked: s.stream });
+  const sys = el('textarea', { rows: '8', value: s.systemPrompt });
+
+  const body = el('div', {},
+    el('label', { class: 'field' }, el('span', { text: 'OpenRouter API key' }), el('div', { class: 'inline' }, key, showKey),
+      el('small', { text: 'Stored only in this browser’s localStorage and sent only to openrouter.ai. Create a key at openrouter.ai/keys.' })),
+    el('label', { class: 'field' }, el('span', { text: 'Model' }), el('div', { class: 'inline' }, model, loadBtn), dl,
+      el('small', { text: 'Any OpenRouter model ID. Press “Load list” to search the current catalogue.' })),
+    el('label', { class: 'field' }, el('span', {}, 'Temperature ', tempVal), temp,
+      el('small', { text: 'Lower is more focused and consistent; higher is more creative and surprising.' })),
+    field('Max response length (tokens)', maxTok, 'Set automatically when you pick a reply length from the ✦ button. Raise it if long replies get cut off.'),
+    field('Messages of history to send', hist, 'Older messages beyond this are left out. Pinned memory is always sent.'),
+    field('Replies per turn in group chats', groupN, 'How many characters respond automatically after you send a message (1–4).'),
+    el('div', { class: 'field' }, el('label', { class: 'toggle' }, stream, el('span', { text: 'Stream replies as they’re written' }))),
+    el('label', { class: 'field' }, el('span', { text: 'Global instructions' }), sys,
+      el('small', {}, 'Sent at the top of every prompt. Supports {{user}} and {{char}}. ',
+        el('button', { class: 'mini', type: 'button', onclick: () => { sys.value = DEFAULT_SYSTEM; } }, 'Reset to default')))
+  );
+  const m = openModal({
+    title: 'Settings', body,
+    actions: [
+      el('button', { class: 'btn', onclick: () => m.close() }, 'Cancel'),
+      el('button', { class: 'btn primary', onclick: () => {
+        const clamp = (v, lo, hi, d) => { const n = Number(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
+        Object.assign(s, {
+          apiKey: key.value.trim(),
+          model: model.value.trim(),
+          temperature: clamp(temp.value, 0, 2, 0.9),
+          maxTokens: Math.round(clamp(maxTok.value, 50, 8000, 400)),
+          historyLimit: Math.round(clamp(hist.value, 4, 500, 60)),
+          groupReplies: Math.round(clamp(groupN.value, 1, 4, 1)),
+          stream: stream.checked,
+          systemPrompt: sys.value.trim() || DEFAULT_SYSTEM
+        });
+        save(); m.close(); renderAll(); toast('Settings saved');
+      } }, 'Save settings')
+    ]
+  });
+}
+$('#settings-btn').addEventListener('click', openSettings);
+
+/* =====================================================================
+   Export / Import
+   ===================================================================== */
+function download(filename, text){
+  const blob = new Blob([text], { type: 'application/json' });
+  const a = el('a', { href: URL.createObjectURL(blob), download: filename });
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+$('#export-btn').addEventListener('click', () => {
+  const inc = el('input', { type: 'checkbox' });
+  const stats = `${state.characters.length} characters, ${state.personas.length} personas, ${state.chats.length} chats`;
+  const m = openModal({
+    title: 'Export data',
+    body: el('div', {},
+      el('p', { style: 'margin:0 0 14px', text: `Downloads a JSON backup of everything: ${stats}, and your settings.` }),
+      el('label', { class: 'toggle' }, inc, el('span', { text: 'Include my API key in the backup' })),
+      el('small', { class: 'muted', style: 'display:block;margin-top:6px', text: 'Leave this off if you might share the file.' })),
+    actions: [
+      el('button', { class: 'btn', onclick: () => m.close() }, 'Cancel'),
+      el('button', { class: 'btn primary', onclick: () => {
+        const data = JSON.parse(JSON.stringify(state));
+        if (!inc.checked) data.settings.apiKey = '';
+        data.app = 'clank-personal'; data.exportedAt = new Date().toISOString();
+        const d = new Date();
+        const stamp = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        download(`clank-backup-${stamp}.json`, JSON.stringify(data, null, 2));
+        m.close(); toast('Backup downloaded');
+      } }, 'Download backup')
+    ]
+  });
+});
+
+$('#import-btn').addEventListener('click', () => $('#import-file').click());
+$('#import-file').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  let raw;
+  try { raw = JSON.parse(await f.text()); }
+  catch { toast('That file isn’t valid JSON.', true); return; }
+  if (!raw || typeof raw !== 'object' || !(Array.isArray(raw.characters) || Array.isArray(raw.chats) || Array.isArray(raw.personas))) {
+    toast('That file doesn’t look like a Clank Personal backup.', true); return;
+  }
+  const incoming = normalize(raw);
+  const summary = `${incoming.characters.length} characters, ${incoming.personas.length} personas, ${incoming.chats.length} chats`;
+  const keepKey = state.settings.apiKey;
+  const m = openModal({
+    title: 'Import data',
+    body: el('div', {},
+      el('p', { style: 'margin:0 0 10px', text: `This backup contains ${summary}.` }),
+      el('p', { class: 'muted small', style: 'margin:0', text: 'Merge adds them to what you have (items with the same ID are updated). Replace swaps out everything currently saved.' })),
+    actions: [
+      el('button', { class: 'btn', onclick: () => m.close() }, 'Cancel'),
+      el('button', { class: 'btn danger', onclick: async () => {
+        m.close();
+        if (!(await confirmBox('Replace everything?', 'All current characters, personas and chats will be replaced by the backup.', 'Replace'))) return;
+        state = incoming;
+        if (!state.settings.apiKey) state.settings.apiKey = keepKey;
+        save(); renderAll(true); toast('Backup restored');
+      } }, 'Replace'),
+      el('button', { class: 'btn primary', onclick: () => {
+        const merge = (cur, inc) => { const map = new Map(cur.map(x => [x.id, x])); inc.forEach(x => map.set(x.id, x)); return [...map.values()]; };
+        state.characters = merge(state.characters, incoming.characters);
+        state.personas = merge(state.personas, incoming.personas);
+        state.styles = merge(state.styles, incoming.styles);
+        state.chats = merge(state.chats, incoming.chats);
+        if (!state.settings.apiKey && incoming.settings.apiKey) state.settings.apiKey = incoming.settings.apiKey;
+        save(); m.close(); renderAll(); toast('Backup merged');
+      } }, 'Merge')
+    ]
+  });
+});
+
+/* =====================================================================
+   Boot
+   ===================================================================== */
+$('#messages').addEventListener('scroll', () => {
+  const b = $('#messages');
+  $('#to-bottom').classList.toggle('hidden', !activeChat() || b.scrollHeight - b.scrollTop - b.clientHeight < 400);
+}, { passive: true });
+$('#to-bottom').addEventListener('click', () => { const b = $('#messages'); b.scrollTo({ top: b.scrollHeight, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); });
+
+/* =====================================================================
+   Response styles
+   ===================================================================== */
+function allStyles(){ return STYLE_PRESETS.concat(state.styles); }
+function getStyle(chat){
+  const id = (chat && chat.styleId) || state.settings.styleId || 'roleplay';
+  return allStyles().find(x => x.id === id) || STYLE_PRESETS[0];
+}
+function styleIcon(st){
+  const d = el('div', { class: 'rs-ico', 'aria-hidden': 'true', text: st.icon || '✨' });
+  d.style.setProperty('--c', st.color || '#a0a0aa');
+  d.style.setProperty('--cbg', (st.color || '#a0a0aa') + '26');
+  return d;
+}
+
+let rsTab = 'browse';
+const rsOpen = new Set();
+function openStyleSheet(){
+  const chat = activeChat(); if (!chat) return;
+  const list = el('div', { class: 'rs-list' });
+  const tabB = el('button', { class: 'tab', role: 'tab', type: 'button', text: 'Browse', onclick: () => { rsTab = 'browse'; draw(); } });
+  const tabY = el('button', { class: 'tab', role: 'tab', type: 'button', text: 'Your Styles', onclick: () => { rsTab = 'yours'; draw(); } });
+
+  function pick(st){
+    chat.styleId = st.id;
+    state.settings.styleId = st.id;
+    if (st.length && LENGTHS[st.length]) { state.settings.replyLength = st.length; state.settings.maxTokens = LENGTHS[st.length].tokens; }
+    save(); renderComposer(); draw();
+    toast(`Style: ${st.name}` + (st.length ? `, ${LENGTHS[st.length].label.toLowerCase()} replies` : ''));
+  }
+
+  function card(st, custom){
+    const sel = getStyle(chat).id === st.id;
+    const open = rsOpen.has(st.id);
+    const c = el('div', { class: 'rs-card' + (sel ? ' sel' : '') });
+    const hasDetail = custom || !!st.instr;
+    c.appendChild(el('div', { class: 'rs-row' },
+      el('button', { class: 'rs-main', type: 'button', 'aria-pressed': sel ? 'true' : 'false', onclick: () => pick(st) },
+        styleIcon(st), el('div', { class: 'rs-text' }, el('div', { class: 'rs-name', text: st.name }), el('div', { class: 'rs-desc', text: st.desc || '' }))),
+      sel ? el('span', { class: 'rs-check', 'aria-label': 'Selected', text: '✓' }) : null,
+      hasDetail ? el('button', { class: 'rs-chev', type: 'button', 'aria-expanded': open ? 'true' : 'false', 'aria-label': (open ? 'Hide' : 'Show') + ' details for ' + st.name,
+        onclick: () => { open ? rsOpen.delete(st.id) : rsOpen.add(st.id); draw(); } }, '⌄') : el('span', { style: 'width:40px;flex:none' })
+    ));
+    if (open && hasDetail) {
+      const det = el('div', { class: 'rs-detail' });
+      det.appendChild(el('p', { text: st.instr || 'No instructions yet.' }));
+      if (st.length && LENGTHS[st.length]) det.appendChild(el('p', { class: 'muted', text: `Switches replies to ${LENGTHS[st.length].label.toLowerCase()} when chosen.` }));
+      if (custom) det.appendChild(el('div', { class: 'rs-actions' },
+        el('button', { class: 'mini', type: 'button', onclick: () => editStyle(st, draw) }, 'Edit'),
+        el('button', { class: 'mini', type: 'button', onclick: async () => {
+          if (!(await confirmBox('Delete style?', `“${st.name}” will be removed. Chats using it will switch to Roleplay.`))) return;
+          state.styles = state.styles.filter(x => x.id !== st.id);
+          state.chats.forEach(ch => { if (ch.styleId === st.id) ch.styleId = 'roleplay'; });
+          if (state.settings.styleId === st.id) state.settings.styleId = 'roleplay';
+          save(); renderComposer(); draw();
+        } }, 'Delete')));
+      c.appendChild(det);
+    }
+    return c;
+  }
+
+  function draw(){
+    tabB.setAttribute('aria-selected', rsTab === 'browse' ? 'true' : 'false');
+    tabY.setAttribute('aria-selected', rsTab === 'yours' ? 'true' : 'false');
+    list.textContent = '';
+    if (rsTab === 'browse') STYLE_PRESETS.forEach(st => list.appendChild(card(st, false)));
+    else {
+      if (!state.styles.length) list.appendChild(el('div', { class: 'rs-empty', text: 'Write your own instructions for how characters should reply, then pick it like any other style.' }));
+      state.styles.forEach(st => list.appendChild(card(st, true)));
+      list.appendChild(el('button', { class: 'btn block', type: 'button', onclick: () => editStyle(null, draw) }, '+ Create a style'));
+    }
+  }
+
+  draw();
+  openModal({ title: 'Response Style', body: el('div', {},
+    el('p', { class: 'rs-sub', text: 'How would you like the character to respond?' }),
+    el('div', { class: 'tabs', role: 'tablist' }, tabB, tabY),
+    list) });
+}
+
+function editStyle(existing, after){
+  const st = existing || { name: '', desc: '', icon: STYLE_ICONS[0], color: STYLE_COLORS[state.styles.length % STYLE_COLORS.length], instr: '', length: '' };
+  let icon = st.icon || STYLE_ICONS[0];
+  const name = el('input', { type: 'text', value: st.name, maxlength: '40', placeholder: 'Slow-burn mystery' });
+  const desc = el('input', { type: 'text', value: st.desc, maxlength: '80', placeholder: 'One line shown under the name' });
+  const instr = el('textarea', { rows: '6', value: st.instr, placeholder: 'How replies should read: pacing, tone, how much dialogue versus narration, what to focus on. {{user}} and {{char}} work here.' });
+  const len = el('select', {},
+    el('option', { value: '', text: 'Keep my current length' }),
+    Object.entries(LENGTHS).map(([k, L]) => el('option', { value: k, text: `${L.label} (${L.hint})` })));
+  len.value = st.length || '';
+  const icons = el('div', { class: 'emoji-row' });
+  const drawIcons = () => {
+    icons.textContent = '';
+    STYLE_ICONS.forEach(e => icons.appendChild(el('button', { class: 'emoji-opt', type: 'button', 'aria-pressed': e === icon ? 'true' : 'false', 'aria-label': 'Use ' + e, onclick: () => { icon = e; drawIcons(); } }, e)));
+  };
+  drawIcons();
+  const err = el('p', { class: 'small', style: 'color:var(--danger);margin:0;min-height:1.2em' });
+  const m = openModal({
+    title: existing ? 'Edit style' : 'New style',
+    body: el('div', {}, field('Name', name), el('div', { class: 'field' }, el('span', { class: 'field-label', text: 'Icon' }), icons),
+      field('Short description', desc), field('Instructions', instr, 'Sent with every prompt while this style is selected.'),
+      field('Reply length when chosen', len), err),
+    actions: [
+      el('button', { class: 'btn', onclick: () => m.close() }, 'Cancel'),
+      el('button', { class: 'btn primary', onclick: () => {
+        if (!name.value.trim()) { err.textContent = 'Give your style a name.'; name.focus(); return; }
+        if (!instr.value.trim()) { err.textContent = 'Write the instructions for this style.'; instr.focus(); return; }
+        const data = { name: name.value.trim(), desc: desc.value.trim(), icon, instr: instr.value.trim(), length: len.value };
+        if (existing) Object.assign(existing, data);
+        else state.styles.push({ id: 'st_' + uid(), color: st.color, ...data });
+        save(); m.close(); renderComposer(); if (after) after();
+      } }, existing ? 'Save' : 'Create')
+    ]
+  });
+}
+
+/* =====================================================================
+   Story page (cover, title, description, character & plot memory)
+   ===================================================================== */
+const expanded = new Set();
+let spEditing = null;
+let summarizing = false;
+
+function openStoryPage(){
+  const chat = activeChat(); if (!chat) return;
+  closeDrawers();
+  spEditing = null;
+  $('#story-page').classList.remove('hidden');
+  renderStoryPage();
+  $('#sp-scroll').scrollTop = 0;
+}
+function closeStoryPage(){ $('#story-page').classList.add('hidden'); spEditing = null; }
+
+function clampBlock(key, text, extraClass){
+  const wrap = el('div');
+  const empty = !text || !text.trim();
+  const p = el('div', { class: 'sp-text ' + (extraClass || '') + (empty ? ' placeholder' : '') });
+  if (empty) { p.textContent = extraClass === 'sp-desc' ? 'No description yet.' : 'Nothing here yet. Tap Update to write it from your chat, or Edit to write it yourself.'; wrap.appendChild(p); return wrap; }
+  p.textContent = text;
+  const open = expanded.has(key);
+  if (!open) p.classList.add('clamp');
+  wrap.appendChild(p);
+  const btn = el('button', { class: 'readmore hidden', type: 'button', text: open ? 'Read less' : 'Read more',
+    onclick: () => { open ? expanded.delete(key) : expanded.add(key); renderStoryPage(); } });
+  wrap.appendChild(btn);
+  requestAnimationFrame(() => { if (open || p.scrollHeight > p.clientHeight + 2) btn.classList.remove('hidden'); });
+  return wrap;
+}
+
+function sectionEl(chat, field, label){
+  const sec = el('section', {});
+  const editing = spEditing === field;
+  sec.appendChild(el('div', { class: 'sp-label' }, el('h3', { text: label }),
+    editing ? null : el('button', { class: 'mini', type: 'button', disabled: summarizing, onclick: () => { spEditing = field; renderStoryPage(); } }, 'Edit')));
+  if (editing) {
+    const ta = el('textarea', { class: 'sp-edit-area', value: chat[field] || '', 'aria-label': 'Edit ' + label.toLowerCase() });
+    sec.appendChild(ta);
+    sec.appendChild(el('div', { class: 'edit-row' },
+      el('button', { class: 'btn', onclick: () => { spEditing = null; renderStoryPage(); } }, 'Cancel'),
+      el('button', { class: 'btn primary', onclick: () => { chat[field] = ta.value.trim(); touch(chat); save(); spEditing = null; renderStoryPage(); } }, 'Save')));
+    setTimeout(() => { ta.focus(); ta.style.height = Math.min(ta.scrollHeight + 4, 460) + 'px'; }, 0);
+  } else {
+    sec.appendChild(clampBlock(chat.id + ':' + field, fill(chat[field], getPersona(chat).name, '')));
+  }
+  return sec;
+}
+
+function renderStoryPage(){
+  const chat = activeChat();
+  const page = $('#story-page');
+  if (!chat) { page.classList.add('hidden'); return; }
+  if (page.classList.contains('hidden')) return;
+  const box = $('#sp-scroll'); const keep = box.scrollTop;
+  box.textContent = '';
+  const inner = el('div', { class: 'sp-inner' });
+
+  // Cover
+  const cover = el('div', { class: 'sp-cover' });
+  const cast = castIds(chat);
+  const firstChar = cast.map(getChar).find(c => c && safeImg(c.avatar));
+  if (safeImg(chat.cover)) {
+    const img = new Image(); img.alt = ''; img.src = chat.cover.trim(); img.referrerPolicy = 'no-referrer';
+    cover.appendChild(img);
+  } else if (firstChar) {
+    cover.classList.add('from-avatar');
+    const bg = new Image(); bg.alt = ''; bg.src = firstChar.avatar; bg.referrerPolicy = 'no-referrer';
+    cover.appendChild(bg);
+    const fg = el('div', { class: 'sp-cover-av' }); const im = new Image(); im.alt = ''; im.src = firstChar.avatar; im.referrerPolicy = 'no-referrer'; fg.appendChild(im);
+    cover.appendChild(fg);
+  }
+  cover.appendChild(el('button', { class: 'fab', 'aria-label': 'Back to chat', onclick: closeStoryPage }, '←'));
+  cover.appendChild(el('button', { class: 'sp-edit-cover', type: 'button', onclick: () => editStoryDetails(chat) }, 'Edit details'));
+  inner.appendChild(cover);
+
+  inner.appendChild(el('h1', { class: 'sp-title', text: chatTitle(chat) }));
+  inner.appendChild(clampBlock(chat.id + ':desc', fill(chat.description, getPersona(chat).name, ''), 'sp-desc'));
+
+  if (cast.length) {
+    const row = el('div', { class: 'sp-cast' });
+    cast.forEach(id => { const c = getChar(id); row.appendChild(el('span', { class: 'pill-opt' }, avatarEl(c.avatar, c.name, { narrator: id === NARRATOR_ID }), c.name)); });
+    inner.appendChild(row);
+  }
+
+  inner.appendChild(sectionEl(chat, 'charState', 'Character'));
+  inner.appendChild(sectionEl(chat, 'plot', 'Plot'));
+
+  if (chat.summaryTs) {
+    const since = chat.messages.length - (chat.summaryAt || 0);
+    inner.appendChild(el('div', { class: 'sp-meta', text: `Last updated ${new Date(chat.summaryTs).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}` + (since > 0 ? `, ${since} new message${since === 1 ? '' : 's'} since` : '') }));
+  }
+
+  const auto = el('input', { type: 'checkbox', checked: chat.autoSummary });
+  auto.addEventListener('change', () => { chat.autoSummary = auto.checked; save(); toast(auto.checked ? 'Character and Plot will update every 20 messages' : 'Automatic updates off'); });
+  inner.appendChild(el('label', { class: 'sp-auto' }, auto, el('div', {},
+    el('span', { text: 'Update automatically every 20 messages' }),
+    el('small', { text: 'Character and Plot are sent with every prompt, so the AI keeps track of long stories.' }))));
+
+  box.appendChild(inner);
+  box.scrollTop = keep;
+  const up = $('#sp-update');
+  up.disabled = summarizing;
+  up.textContent = summarizing ? 'Updating…' : '✦ Update';
+}
+
+$('#sp-continue').addEventListener('click', () => { closeStoryPage(); renderMessages(true); if (matchMedia('(pointer:fine)').matches) $('#input').focus(); });
+$('#sp-update').addEventListener('click', () => { const c = activeChat(); if (c) updateSummary(c, false); });
+
+function editStoryDetails(chat){
+  let coverData = chat.cover && chat.cover.startsWith('data:') ? chat.cover : '';
+  const url = el('input', { type: 'url', placeholder: 'https://…/cover.jpg', value: chat.cover && !chat.cover.startsWith('data:') ? chat.cover : '' });
+  const preview = el('div', { class: 'cover-preview' });
+  const drawPreview = () => {
+    preview.textContent = '';
+    const src = coverData || url.value.trim();
+    if (safeImg(src)) { const img = new Image(); img.alt = ''; img.src = src; img.referrerPolicy = 'no-referrer'; img.onerror = () => { preview.textContent = 'That image couldn’t be loaded.'; }; preview.appendChild(img); }
+    else preview.textContent = 'No cover image. The first character’s avatar is used instead.';
+  };
+  url.addEventListener('input', () => { coverData = ''; drawPreview(); });
+  const file = el('input', { type: 'file', accept: 'image/*', hidden: true });
+  file.addEventListener('change', async () => {
+    const f = file.files[0]; if (!f) return;
+    try { coverData = await fileToImage(f, 1200, 600, 0.8); url.value = ''; drawPreview(); }
+    catch (e) { toast(e.message, true); }
+    file.value = '';
+  });
+  drawPreview();
+  const title = el('input', { type: 'text', value: chat.title || '', maxlength: '120', placeholder: chatTitle(chat) });
+  const desc = el('textarea', { rows: '6', value: chat.description || '', placeholder: 'The hook for this story: the setup, the stakes, what makes it worth reading.' });
+  const body = el('div', {},
+    el('div', { class: 'field' }, el('span', { class: 'field-label', text: 'Cover image' }), preview,
+      el('div', { class: 'inline' }, url,
+        el('button', { class: 'btn', type: 'button', onclick: () => file.click() }, 'Upload'),
+        el('button', { class: 'btn ghost', type: 'button', onclick: () => { coverData = ''; url.value = ''; drawPreview(); } }, 'Remove'), file),
+      el('small', { text: 'Paste a link or upload a picture. Wide images work best.' })),
+    field('Title', title),
+    field('Description', desc, 'Shown under the title and sent to the AI as the story’s premise.'));
+  const m = openModal({
+    title: 'Story details', body,
+    actions: [
+      el('button', { class: 'btn', onclick: () => m.close() }, 'Cancel'),
+      el('button', { class: 'btn primary', onclick: () => {
+        chat.cover = coverData || url.value.trim();
+        chat.title = title.value.trim();
+        chat.description = desc.value.trim();
+        touch(chat); save(); m.close();
+        renderStoryPage(); renderHeader(); renderSidebar(); renderStory();
+      } }, 'Save')
+    ]
+  });
+}
+
+async function updateSummary(chat, silent){
+  if (summarizing) return;
+  if (!state.settings.apiKey.trim() || !state.settings.model.trim()) { if (!silent) { toast('Add your OpenRouter API key and model in Settings first.', true); openSettings(); } return; }
+  const persona = getPersona(chat);
+  const user = persona.name;
+  const lines = chat.messages.slice(-80).map(m => {
+    const who = m.role === 'user' ? user : (getChar(m.charId)?.name || m.name || 'Character');
+    return `${who}: ${fill(curText(m), user, who)}`;
+  }).filter(l => l.trim());
+  if (!lines.length) { if (!silent) toast('There’s nothing in this chat to summarise yet.', true); return; }
+  let transcript = lines.join('\n\n');
+  if (transcript.length > 40000) transcript = transcript.slice(-40000);
+  const castNames = castIds(chat).map(id => getChar(id).name).join(', ') || 'none';
+
+  const prompt = [
+    { role: 'system', content: 'You maintain the memory for an ongoing interactive story. You read the conversation and write two short reference notes. You are precise, neutral and never invent events.' },
+    { role: 'user', content:
+`Story title: ${chatTitle(chat)}
+Characters in the scene: ${castNames}
+The user plays: ${user}
+
+EXISTING CHARACTER NOTES:
+${chat.charState || '(none)'}
+
+EXISTING PLOT SUMMARY:
+${chat.plot || '(none)'}
+
+RECENT CONVERSATION:
+${transcript}
+
+Update both notes so they reflect the story as of the latest message.
+- "character": 3–6 sentences on the current state of the main characters: their mood, attitudes, goals, and how they feel about each other and about ${user}.
+- "plot": a summary of the key events so far, in order, in under 220 words. Keep important earlier events from the existing summary, merge in what is new, and end with where things stand now.
+Write in third person, past tense for events, and refer to the user's character as ${user}.
+Respond with only a JSON object: {"character": "...", "plot": "..."}` }
+  ];
+
+  summarizing = true;
+  renderStoryPage();
+  if (!silent) toast('Updating Character and Plot…');
+  try {
+    const raw = await callModel(prompt, () => {}, undefined, { stream: false, temperature: 0.3, maxTokens: 1200 });
+    const a = raw.indexOf('{'), b = raw.lastIndexOf('}');
+    if (a < 0 || b <= a) throw new Error('The model didn’t return the summary in the expected format. Try again or switch models.');
+    let j;
+    try { j = JSON.parse(raw.slice(a, b + 1)); } catch { throw new Error('The summary came back malformed. Try again.'); }
+    const ch = String(j.character || '').trim(), pl = String(j.plot || '').trim();
+    if (!ch && !pl) throw new Error('The model returned an empty summary.');
+    if (ch) chat.charState = ch;
+    if (pl) chat.plot = pl;
+    chat.summaryAt = chat.messages.length;
+    chat.summaryTs = Date.now();
+    save();
+    if (!silent) toast('Character and Plot updated');
+  } catch (e) {
+    toast((silent ? 'Automatic story update failed: ' : '') + (e.message || String(e)), true);
+  } finally {
+    summarizing = false;
+    renderStoryPage();
+  }
+}
+
+function renderAll(forceBottom){
+  renderSidebar(); renderHeader(); applyBackground(); renderStory(); renderComposer(); renderMessages(forceBottom);
+  if (!activeChat()) closeStoryPage(); else renderStoryPage();
+}
+renderAll(true);
+})();
+</script>
+</body>
+</html>
